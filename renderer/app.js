@@ -188,7 +188,7 @@ let track = null;               // { key, id, title, artist, album, dur, cover, 
 let playing = false;
 let base = { pos: 0, at: performance.now() };
 let coverURL = '';
-let activeSource = 'external';  // 'external' | 'deezer' | 'preview'
+let activeSource = 'external';  // 'external' | 'deezer'
 let externalAppName = '';
 let lastExternalKey = '';
 let suppressExternalShiftKey = '';
@@ -203,13 +203,8 @@ let hydratedForKey = '';
 let deezerStatus = { connected: false, mode: 'guest', user: null, hasEngine: false };
 let lyrics = { lines: [], synced: false };
 
-const previewAudio = $('preview-audio');
-let previewCtxConnected = false;
-
-const pos = () => {
-  if (activeSource === 'preview' && previewAudio) return (previewAudio.currentTime || 0) * 1000 + S.offset;
-  return base.pos + (playing ? performance.now() - base.at : 0) + S.offset;
-};
+const isDeezerConnected = () => deezerStatus && deezerStatus.mode === 'deezer-account';
+const pos = () => base.pos + (playing ? performance.now() - base.at : 0) + S.offset;
 
 function persistStacks() {
   try {
@@ -257,10 +252,9 @@ function removeFromQueuesByKey(key) {
 function updateSourceTag() {
   const tag = $('v-source-tag');
   if (!tag) return;
-  if (activeSource === 'deezer') tag.textContent = 'DEEZER HI-FI';
-  else if (activeSource === 'preview') tag.textContent = deezerStatus.mode === 'deezer-account' ? 'DEEZER STREAM' : 'DEEZER PREVIEW 30S';
-  else if (externalAppName) tag.textContent = externalAppName.toUpperCase();
-  else tag.textContent = 'ANALOG MASTER';
+  if (activeSource === 'deezer' && isDeezerConnected()) tag.textContent = 'DEEZER CONNECTÉ';
+  else if (externalAppName) tag.textContent = `PC · ${externalAppName.toUpperCase()}`;
+  else tag.textContent = 'LECTEUR PC';
 }
 
 function animateDeckShift(dir) {
@@ -376,10 +370,9 @@ api.onMedia((m) => {
 
 /* ---------- Événements lecteur Deezer embarqué ---------- */
 api.onDeezerEngine((st) => {
-  if (!st || !st.track) return;
+  if (!st || !st.track || !isDeezerConnected()) return;
   if (st.playing && activeSource !== 'deezer') {
-    if (activeSource === 'preview') stopPreviewAudio();
-    else if (activeSource === 'external') api.cmd('pause');
+    if (activeSource === 'external') api.cmd('pause');
     activeSource = 'deezer';
   }
   if (activeSource !== 'deezer') return;
@@ -397,7 +390,6 @@ api.onDeezerEngine((st) => {
   }
 
   if (Array.isArray(st.prev) && st.prev.length) {
-    // Synchronise les précédents réels de Deezer tout en gardant les covers
     const merged = [...st.prev];
     const seen = new Set(merged.map((x) => x.key));
     for (const old of prevStack) {
@@ -418,66 +410,21 @@ api.onDeezerEngine((st) => {
 
 api.onDeezerStatus((st) => {
   deezerStatus = st || deezerStatus;
+  if (!isDeezerConnected() && activeSource === 'deezer') activeSource = 'external';
   updateSourceTag();
   renderLibHeader();
   if (body.classList.contains('library-open') && libTab === 'playlists') loadPlaylistsView(true);
 });
 
-/* ---------- Lecteur interne (Deezer connecté ou aperçu 30s HQ) ---------- */
-function stopPreviewAudio() {
-  if (!previewAudio) return;
-  previewAudio.pause();
-  previewAudio.removeAttribute('src');
-  previewAudio.load();
-}
-
+/* ---------- Routage lecture : Compte Deezer connecté OU Lecteur actuel du PC (jamais d'extrait 29s) ---------- */
 function stopInternalPlayback() {
-  stopPreviewAudio();
   if (activeSource === 'deezer') api.deezer.cmd('pause');
 }
 
-function connectPreviewAnalyser() {
-  if (previewCtxConnected || audioOK || !previewAudio) return;
-  try {
-    const ctx = new AudioContext();
-    sampleRate = ctx.sampleRate;
-    const src = ctx.createMediaElementSource(previewAudio);
-    analyser = ctx.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = .72;
-    src.connect(analyser);
-    analyser.connect(ctx.destination);
-    freq = new Uint8Array(analyser.frequencyBinCount);
-    audioOK = true;
-    previewCtxConnected = true;
-  } catch {}
-}
-
-previewAudio.addEventListener('play', () => {
-  if (activeSource !== 'preview') return;
-  playing = true;
-  body.classList.toggle('paused', false);
-  connectPreviewAnalyser();
-});
-previewAudio.addEventListener('pause', () => {
-  if (activeSource !== 'preview') return;
-  playing = false;
-  body.classList.toggle('paused', true);
-});
-previewAudio.addEventListener('loadedmetadata', () => {
-  if (activeSource === 'preview' && track && Number.isFinite(previewAudio.duration) && previewAudio.duration > 0) {
-    track.dur = Math.round(previewAudio.duration * 1000);
-  }
-});
-previewAudio.addEventListener('ended', () => {
-  if (activeSource !== 'preview') return;
-  if (getUpcoming().length > 0) playFromUpcoming(0);
-  else { playing = false; body.classList.add('paused'); }
-});
-
 async function startTrackPlayback(target, opts = {}) {
-  // 1. Si compte Deezer connecté, lecture complète via le moteur web Deezer
-  if (deezerStatus.mode === 'deezer-account') {
+  // CAS 1 : Compte Deezer connecté → on conduit directement le compte Deezer (titres complets)
+  if (isDeezerConnected()) {
     if (activeSource === 'external') api.cmd('pause');
-    stopPreviewAudio();
     activeSource = 'deezer';
     applyTrackUI(target);
     playing = true;
@@ -492,79 +439,65 @@ async function startTrackPlayback(target, opts = {}) {
     });
     if (res && res.ok) {
       ensureUpcomingHydrated(track);
-      return;
+      return true;
     }
-    // Si dzPlayer n'a pas encore démarré, repli transparent sur aperçu audio
+    showToast('Lecture Deezer indisponible — ouvre "Fenêtre Deezer" pour vérifier ta session');
+    return false;
   }
 
-  // 2. Lecture via aperçu audio Deezer intégré (fonctionne même sans connexion)
-  let resolved = target;
-  if (!resolved.preview) {
-    const fetched = await api.deezer.trackPreview({ id: target.id, title: target.title, artist: target.artist }).catch(() => null);
-    if (fetched) {
-      resolved = { ...target, ...fetched, cover: target.cover || fetched.cover, preview: fetched.preview };
-    }
-  }
-  if (resolved.preview) {
-    if (activeSource === 'external') api.cmd('pause');
-    activeSource = 'preview';
-    applyTrackUI(resolved);
-    previewAudio.src = resolved.preview;
-    previewAudio.currentTime = 0;
-    previewAudio.play().catch(() => {});
-    playing = true;
-    body.classList.remove('paused');
-    ensureUpcomingHydrated(track);
-    if (deezerStatus.mode !== 'deezer-account') {
-      showToast(`▶ ${resolved.title} (aperçu 30s · connecte Deezer pour le titre complet)`);
-    }
-    return;
-  }
-
-  // 3. Repli lecteur externe si aucune URL Deezer n'existe
+  // CAS 2 : Aucun compte Deezer connecté → on pilote la musique et la playlist actuelles du PC (MPRIS / SMTC)
+  activeSource = 'external';
   if (opts.externalSteps) {
-    suppressExternalShiftKey = target.key;
-    applyTrackUI(target);
     const cmdName = opts.externalSteps < 0 ? 'prev' : 'next';
     const count = Math.abs(opts.externalSteps);
     for (let i = 0; i < count; i++) {
-      setTimeout(() => api.cmd(cmdName), i * 180);
+      setTimeout(() => api.cmd(cmdName), i * 200);
     }
-  } else {
-    showToast(`Connecte ton compte Deezer pour lire "${target.title}"`);
+    return true;
   }
+
+  showToast('Connecte ton compte Deezer pour lancer cette playlist depuis l\'appli');
+  return false;
 }
 
 /* ---------- Navigation directe par clic sur pochette (Précédents / Suivants) ---------- */
 async function playFromPrevious(prevIndex) {
   if (prevIndex < 0 || prevIndex >= prevStack.length) return;
   const target = prevStack[prevIndex];
-  const skipped = prevStack.slice(0, prevIndex); // entre le titre actuel et target
-  prevStack.splice(0, prevIndex + 1);
 
-  // On remet le titre en cours (et les titres sautés) tout devant la file à suivre pour ne rien perdre
+  // Sans compte Deezer connecté : on pilote le lecteur PC (prev 1x ou 2x) et on laisse MPRIS/SMTC synchroniser la vraie piste
+  if (!isDeezerConnected()) {
+    const skipped = prevStack.slice(0, prevIndex);
+    prevStack.splice(0, prevIndex + 1);
+    const toRestore = [];
+    for (let i = skipped.length - 1; i >= 0; i--) toRestore.push(skipped[i]);
+    if (track) toRestore.push({ ...track, cover: track.cover || coverURL || '' });
+    const restoreKeys = new Set(toRestore.map((x) => x.key));
+    contextQueue = [...toRestore, ...contextQueue.filter((x) => !restoreKeys.has(x.key))];
+    suppressExternalShiftKey = target.key;
+    animateDeckShift('right');
+    applyTrackUI(target);
+    const steps = prevIndex + 1;
+    for (let i = 0; i < steps; i++) setTimeout(() => api.cmd('prev'), i * 200);
+    return;
+  }
+
+  // Avec compte Deezer connecté : mise à jour complète + lancement sur Deezer
+  const skipped = prevStack.slice(0, prevIndex);
+  prevStack.splice(0, prevIndex + 1);
   const toRestore = [];
   for (let i = skipped.length - 1; i >= 0; i--) toRestore.push(skipped[i]);
   if (track) {
     toRestore.push({
       key: track.key, id: track.id || '', title: track.title, artist: track.artist,
       album: track.album || '', dur: track.dur || 0, cover: track.cover || coverURL || '',
-      preview: track.preview || '', source: track.source || activeSource, playlistId: track.playlistId || ''
+      preview: '', source: track.source || activeSource, playlistId: track.playlistId || ''
     });
   }
   const restoreKeys = new Set(toRestore.map((x) => x.key));
   contextQueue = [...toRestore, ...contextQueue.filter((x) => !restoreKeys.has(x.key))];
-
   animateDeckShift('right');
-  // Si on est en mode externe pur et le titre vient de l'historique externe, on commande le lecteur externe
-  if (activeSource === 'external' && deezerStatus.mode !== 'deezer-account' && target.source === 'external') {
-    suppressExternalShiftKey = target.key;
-    applyTrackUI(target);
-    const steps = prevIndex + 1;
-    for (let i = 0; i < steps; i++) setTimeout(() => api.cmd('prev'), i * 200);
-    return;
-  }
-  await startTrackPlayback(target, { externalSteps: -(prevIndex + 1) });
+  await startTrackPlayback(target);
 }
 
 async function playFromUpcoming(upIndex) {
@@ -572,7 +505,15 @@ async function playFromUpcoming(upIndex) {
   if (upIndex < 0 || upIndex >= up.length) return;
   const target = up[upIndex];
 
-  // Déplacer le titre actuel + les titres sautés dans les précédents (dans l'ordre chronologique)
+  // Sans compte Deezer connecté : on avance sur la vraie playlist jouée sur le PC (sans jamais lancer d'extrait 29s)
+  if (!isDeezerConnected()) {
+    animateDeckShift('left');
+    const steps = upIndex + 1;
+    for (let i = 0; i < steps; i++) setTimeout(() => api.cmd('next'), i * 200);
+    return;
+  }
+
+  // Avec compte Deezer connecté : déplace l'actuel et les titres sautés dans les précédents, et joue sur Deezer
   if (track) pushToPrev(track);
   for (let i = 0; i < upIndex; i++) {
     const skipped = up[i];
@@ -583,8 +524,7 @@ async function playFromUpcoming(upIndex) {
 
   animateDeckShift('left');
   await startTrackPlayback(target, {
-    playlistId: target.playlistId || (activePlaylist ? activePlaylist.id : ''),
-    externalSteps: upIndex + 1
+    playlistId: target.playlistId || (activePlaylist ? activePlaylist.id : '')
   });
 }
 
@@ -627,12 +567,15 @@ function addToQueue(t) {
 
 async function playTrackDirect(t, playlistMeta = null, playlistTracks = null, indexInPl = 0) {
   if (!t || !t.title) return;
+  if (!isDeezerConnected()) {
+    showToast('Connecte ton compte Deezer pour lancer cette musique en entier (le lecteur PC reste actif)');
+    return;
+  }
   if (track && track.key !== t.key) pushToPrev(track);
   removeFromQueuesByKey(t.key);
 
   if (playlistMeta && Array.isArray(playlistTracks)) {
     activePlaylist = playlistMeta;
-    // Les titres avant indexInPl peuvent enrichir les précédents si la pile est légère
     const before = playlistTracks.slice(Math.max(0, indexInPl - 2), indexInPl);
     if (prevStack.length < 2 && before.length) {
       before.forEach((b) => { if (!prevStack.some((x) => x.key === b.key)) prevStack.push(b); });
@@ -1599,44 +1542,23 @@ setInterval(tickClock, 1000);
 
 /* =================== COMMANDES DE LECTURE UNIFIÉES =================== */
 function sendTransport(cmd) {
-  if (cmd === 'next') {
-    if (priorityQueue.length > 0 || userQueue.length > 0 || activeSource === 'preview' || (activeSource === 'deezer' && getUpcoming().length > 0)) {
-      playFromUpcoming(0);
+  // Si le compte Deezer est connecté et actif, on pilote Deezer
+  if (isDeezerConnected() && activeSource === 'deezer') {
+    if (cmd === 'next') {
+      if (priorityQueue.length > 0 || userQueue.length > 0) { playFromUpcoming(0); return; }
+      api.deezer.cmd('next');
       return;
     }
-    if (activeSource === 'deezer') { api.deezer.cmd('next'); return; }
-    api.cmd('next');
-    return;
-  }
-  if (cmd === 'prev') {
-    if (activeSource === 'preview') {
-      if (previewAudio.currentTime > 3) { previewAudio.currentTime = 0; return; }
-      if (prevStack.length) { playFromPrevious(0); return; }
-    }
-    if (activeSource === 'deezer') {
-      if (prevStack.length) { playFromPrevious(0); return; }
+    if (cmd === 'prev') {
       api.deezer.cmd('prev');
       return;
     }
-    api.cmd('prev');
+    api.deezer.cmd(cmd);
     return;
   }
-  if (cmd === 'toggle') {
-    if (activeSource === 'preview') {
-      if (previewAudio.paused) previewAudio.play().catch(() => {});
-      else previewAudio.pause();
-      return;
-    }
-    if (activeSource === 'deezer') { api.deezer.cmd('toggle'); return; }
-    api.cmd('toggle');
-    return;
-  }
-  if (cmd.startsWith('seek:')) {
-    const ms = +cmd.slice(5);
-    if (activeSource === 'preview') { previewAudio.currentTime = ms / 1000; return; }
-    if (activeSource === 'deezer') { api.deezer.cmd(cmd); return; }
-    api.cmd(cmd);
-  }
+
+  // Sinon, on pilote directement la musique et la playlist actuelles du PC (MPRIS / SMTC)
+  api.cmd(cmd);
 }
 
 /* =================== INTERACTIONS =================== */
