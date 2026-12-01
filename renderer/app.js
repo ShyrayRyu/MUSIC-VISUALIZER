@@ -44,7 +44,7 @@ const SCHEMA = [
   ['Performance', [['fps', 'select', 'Images / seconde', { 30: '30', 60: '60', 144: '144' }]]]
 ];
 let S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('mv-settings') || '{}') };
-if (S.bgMode === 'youtube') S.bgMode = 'clip';                          // migration : YouTube supprimé
+if (S.bgMode === 'youtube') S.bgMode = 'clip';
 if (!['Outfit', 'system-ui', 'Impact', 'Georgia', 'monospace'].includes(S.font)) S.font = 'Outfit';
 const save = () => localStorage.setItem('mv-settings', JSON.stringify(S));
 
@@ -72,18 +72,42 @@ const EN = {
   "Pochettes sur le côté": "Side covers", "Ligne de paroles sous le titre": "Lyric line under the title", "Fond": "Background", "Mon clip / image…": "My clip / image…",
   "← Retour": "← Back", "Commencer": "Start", "Ne plus me demander au démarrage": "Don't ask me again at startup",
   "Lance une musique": "Play some music", "YouTube Music, Deezer, Spotify… dans ton navigateur ou ton app.<br>Elle apparaîtra ici automatiquement.": "YouTube Music, Deezer, Spotify… in your browser or app.<br>It will show up here automatically.",
-  "Raccourcis : <b>M</b> mode · <b>S</b> réglages · <b>F11</b> plein écran · <b>Espace</b> pause · <b>←/→</b> piste préc./suiv.": "Shortcuts: <b>M</b> mode · <b>S</b> settings · <b>F11</b> fullscreen · <b>Space</b> pause · <b>←/→</b> prev/next track",
-  "Linux : installe playerctl →  sudo apt install playerctl": "Linux: install playerctl →  sudo apt install playerctl", "Système non supporté": "Unsupported system", "Clip officiel / photo artiste (auto)": "Official clip / artist photo (auto)", "Paroles approximatives (non synchronisées)": "Approximate lyrics (not synced)", "Clip officiel · Apple Music": "Official clip · Apple Music", "Vinyle & file d'attente": "Vinyl & Queue", "PRÉCÉDENTS": "PREVIOUS", "FILE D'ATTENTE": "QUEUE", "Dernier joué": "Last played", "Aucun morceau précédent": "No previous track", "Disque vinyle 33 tours réaliste, platine animée et pochettes de la file d'attente sur les côtés.": "Realistic 33 RPM vinyl record, animated turntable and queue covers on the sides.", "Mon fichier (vidéo / image)": "My file (video / image)", "Mon fichier (vidéo / image)…": "My file (video / image)…", "Décalage du clip (s)": "Clip offset (s)", "Précédent": "Previous", "Lecture / Pause": "Play / Pause", "Suivant": "Next", "Changer de mode (M)": "Switch mode (M)", "Plein écran (F11)": "Fullscreen (F11)", "Réglages (S)": "Settings (S)"
+  "Raccourcis : <b>M</b> mode · <b>Q</b> file/playlists · <b>S</b> réglages · <b>F11</b> plein écran · <b>Espace</b> pause · <b>←/→</b> piste préc./suiv.": "Shortcuts: <b>M</b> mode · <b>Q</b> queue/playlists · <b>S</b> settings · <b>F11</b> fullscreen · <b>Space</b> pause · <b>←/→</b> prev/next track",
+  "Linux : installe playerctl →  sudo apt install playerctl": "Linux: install playerctl →  sudo apt install playerctl", "Système non supporté": "Unsupported system",
+  "Clip officiel / photo artiste (auto)": "Official clip / artist photo (auto)", "Paroles approximatives (non synchronisées)": "Approximate lyrics (not synced)", "Clip officiel · Apple Music": "Official clip · Apple Music",
+  "Vinyle & file d'attente": "Vinyl & Queue", "Disque vinyle 33 tours réaliste, platine animée et pochettes de la file d'attente sur les côtés.": "Realistic 33 RPM vinyl record, animated turntable and queue covers on the sides.",
+  "Mon fichier (vidéo / image)": "My file (video / image)", "Mon fichier (vidéo / image)…": "My file (video / image)…",
+  "Précédent": "Previous", "Lecture / Pause": "Play / Pause", "Suivant": "Next", "Changer de mode (M)": "Switch mode (M)", "Plein écran (F11)": "Fullscreen (F11)", "Réglages (S)": "Settings (S)",
+  "Playlists & File d'attente (Q)": "Playlists & Queue (Q)", "File d'attente": "Queue", "Playlists": "Playlists", "Rechercher": "Search",
+  "Écouter juste après": "Play next", "Ajouter à la file d'attente": "Add to queue", "Juste après": "Play next",
+  "Suivant": "Next", "Précédent": "Previous", "En cours de lecture": "Now playing", "À écouter juste après": "Playing next",
+  "À suivre": "Up next", "Précédents": "Recently played", "Vider": "Clear",
+  "Connecter Deezer": "Connect Deezer", "ID profil": "Profile ID", "Déconnecter": "Disconnect", "Fenêtre Deezer": "Deezer window",
+  "Mes playlists Deezer": "My Deezer playlists", "Playlists du lecteur connecté": "Connected player playlists", "Playlists populaires": "Featured playlists",
+  "Tout lire": "Play all", "Tout ajouter à la file": "Add all to queue", "Chargement…": "Loading…",
+  "Ouvrir mes playlists Deezer": "Open my Deezer playlists", "File & Playlists": "Queue & Playlists",
+  "Rechercher un titre, artiste ou playlist…": "Search a track, artist or playlist…",
+  "Titres": "Tracks", "Aucun résultat": "No results", "File d'attente vide": "Queue is empty",
+  "Actualiser": "Refresh", "Privée": "Private", "titres": "tracks"
 };
 const tr = (s) => (S.lang === 'en' && EN[s]) || s;
+
 function applyStatic() {
   document.documentElement.lang = S.lang;
-  $('empty').innerHTML = `<div class="pulse"></div><h1>${tr('Lance une musique')}</h1><p>${tr('YouTube Music, Deezer, Spotify… dans ton navigateur ou ton app.<br>Elle apparaîtra ici automatiquement.')}</p>`;
-  [['b-prev', 'Précédent'], ['b-play', 'Lecture / Pause'], ['b-next', 'Suivant'], ['b-mode', 'Changer de mode (M)'], ['b-fs', 'Plein écran (F11)'], ['b-set', 'Réglages (S)']].forEach(([i, s]) => { $(i).title = tr(s); });
+  $('empty').innerHTML = `<div class="pulse"></div><h1>${tr('Lance une musique')}</h1><p>${tr('YouTube Music, Deezer, Spotify… dans ton navigateur ou ton app.<br>Elle apparaîtra ici automatiquement.')}</p><button id="empty-lib-btn" class="wz-btn" type="button" style="margin-top:10px">${tr('Ouvrir mes playlists Deezer')}</button>`;
+  const emptyBtn = $('empty-lib-btn');
+  if (emptyBtn) emptyBtn.onclick = () => openLibrary('playlists');
+  const vOpen = $('v-open-lib');
+  if (vOpen) vOpen.textContent = '☰ ' + tr('File & Playlists');
+  [['b-prev', 'Précédent'], ['b-play', 'Lecture / Pause'], ['b-next', 'Suivant'], ['b-lib', 'Playlists & File d\'attente (Q)'], ['b-mode', 'Changer de mode (M)'], ['b-fs', 'Plein écran (F11)'], ['b-set', 'Réglages (S)']].forEach(([i, s]) => { if ($(i)) $(i).title = tr(s); });
+  const tabs = document.querySelectorAll('.lib-tab');
+  if (tabs[0]) tabs[0].childNodes[0].textContent = tr('File d\'attente') + ' ';
+  if (tabs[1]) tabs[1].textContent = tr('Playlists');
+  if (tabs[2]) tabs[2].textContent = tr('Rechercher');
 }
 
 function applySettings() {
-  body.className = body.className.split(' ').filter((c) => /^(no-media|paused|idle|settings-open|plain|wizard-open|has-clip|has-artist|approx)$/.test(c)).join(' ');
+  body.className = body.className.split(' ').filter((c) => /^(no-media|paused|idle|settings-open|library-open|plain|wizard-open|has-clip|has-artist|approx)$/.test(c)).join(' ');
   body.classList.add('mode-' + S.mode);
   const flag = (c, on) => body.classList.toggle(c, on);
   flag('no-halo', !S.halo); flag('no-clock', !S.clock); flag('no-queue', !S.queue); flag('no-controls', !S.controls);
@@ -96,7 +120,6 @@ function applySettings() {
   r.setProperty('--bg-dim', S.bgDim / 100);
   $('clock').style.fontSize = S.clockSize + 'px';
   $('halo').style.filter = `blur(${14 * S.glow / 100}px)`;
-  // fond
   let bg = S.bgMode;
   if (bg === 'custom') {
     if (!S.bgFile) bg = 'cover';
@@ -113,7 +136,7 @@ function applySettings() {
   api.onTop(S.onTop);
   tickClock();
   renderQueue();
-  renderVinylRails();
+  renderVinylPeeks();
   save();
 }
 
@@ -145,51 +168,482 @@ function buildSettings() {
   const r = document.createElement('button'); r.textContent = tr('Réinitialiser'); r.style.cssText = 'margin-top:24px;padding:8px 14px;background:#ffffff14;color:#fff;border:1px solid #ffffff22;border-radius:8px;cursor:pointer';
   r.onclick = () => { S = { ...DEFAULTS }; applySettings(); buildSettings(); }; root.appendChild(r);
   const hint = document.createElement('div'); hint.className = 'hint';
-  hint.innerHTML = tr('Raccourcis : <b>M</b> mode · <b>S</b> réglages · <b>F11</b> plein écran · <b>Espace</b> pause · <b>←/→</b> piste préc./suiv.');
+  hint.innerHTML = tr('Raccourcis : <b>M</b> mode · <b>Q</b> file/playlists · <b>S</b> réglages · <b>F11</b> plein écran · <b>Espace</b> pause · <b>←/→</b> piste préc./suiv.');
   root.appendChild(hint);
 }
 
-/* =================== ÉTAT MUSIQUE =================== */
-let track = null;          // {key,title,artist,album,dur}
+/* =================== TOAST =================== */
+let toastT = null;
+function showToast(msg) {
+  const el = $('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+/* =================== ÉTAT MUSIQUE, FILE D'ATTENTE & PRÉCÉDENTS =================== */
+let track = null;               // { key, id, title, artist, album, dur, cover, preview, source, playlistId }
 let playing = false;
 let base = { pos: 0, at: performance.now() };
 let coverURL = '';
-let history = [];          // [{key, cover}]
-let lyrics = { lines: [], synced: false };
-const pos = () => base.pos + (playing ? performance.now() - base.at : 0) + S.offset;
+let activeSource = 'external';  // 'external' | 'deezer' | 'preview'
+let externalAppName = '';
+let lastExternalKey = '';
+let suppressExternalShiftKey = '';
 
+let prevStack = [];             // [0] = précédent -1, [1] = précédent -2, ...
+let priorityQueue = [];         // "Écouter juste après"
+let userQueue = [];             // "Ajouter à la file d'attente"
+let contextQueue = [];          // Pistes restantes de la playlist / album en cours
+let activePlaylist = null;      // { id, title, picture }
+let hydratedForKey = '';
+
+let deezerStatus = { connected: false, mode: 'guest', user: null, hasEngine: false };
+let lyrics = { lines: [], synced: false };
+
+const previewAudio = $('preview-audio');
+let previewCtxConnected = false;
+
+const pos = () => {
+  if (activeSource === 'preview' && previewAudio) return (previewAudio.currentTime || 0) * 1000 + S.offset;
+  return base.pos + (playing ? performance.now() - base.at : 0) + S.offset;
+};
+
+function persistStacks() {
+  try {
+    const cleanList = (arr) => arr.slice(0, 24).map((t) => ({
+      key: t.key, id: t.id || '', title: t.title, artist: t.artist, album: t.album || '',
+      dur: t.dur || 0, cover: t.cover || '', preview: t.preview || '', source: t.source || 'external',
+      playlistId: t.playlistId || ''
+    }));
+    localStorage.setItem('mv-prev-stack', JSON.stringify(cleanList(prevStack)));
+    localStorage.setItem('mv-priority-q', JSON.stringify(cleanList(priorityQueue)));
+    localStorage.setItem('mv-user-q', JSON.stringify(cleanList(userQueue)));
+  } catch {}
+}
+
+function getUpcoming() {
+  return [
+    ...priorityQueue.map((t, i) => ({ ...t, _bucket: 'priority', _idx: i })),
+    ...userQueue.map((t, i) => ({ ...t, _bucket: 'user', _idx: i })),
+    ...contextQueue.map((t, i) => ({ ...t, _bucket: 'context', _idx: i }))
+  ];
+}
+
+function pushToPrev(t) {
+  if (!t || !t.title) return;
+  const copy = {
+    key: t.key, id: t.id || '', title: t.title, artist: t.artist, album: t.album || '',
+    dur: t.dur || 0, cover: t.cover || coverURL || '', preview: t.preview || '',
+    source: t.source || activeSource, playlistId: t.playlistId || ''
+  };
+  prevStack = prevStack.filter((x) => x.key !== copy.key);
+  prevStack.unshift(copy);
+  prevStack = prevStack.slice(0, 30);
+}
+
+function removeFromQueuesByKey(key) {
+  let idx = priorityQueue.findIndex((t) => t.key === key);
+  if (idx >= 0) { priorityQueue.splice(idx, 1); return 'priority'; }
+  idx = userQueue.findIndex((t) => t.key === key);
+  if (idx >= 0) { userQueue.splice(idx, 1); return 'user'; }
+  idx = contextQueue.findIndex((t) => t.key === key);
+  if (idx >= 0) { contextQueue.splice(idx, 1); return 'context'; }
+  return null;
+}
+
+function updateSourceTag() {
+  const tag = $('v-source-tag');
+  if (!tag) return;
+  if (activeSource === 'deezer') tag.textContent = 'DEEZER HI-FI';
+  else if (activeSource === 'preview') tag.textContent = deezerStatus.mode === 'deezer-account' ? 'DEEZER STREAM' : 'DEEZER PREVIEW 30S';
+  else if (externalAppName) tag.textContent = externalAppName.toUpperCase();
+  else tag.textContent = 'ANALOG MASTER';
+}
+
+function animateDeckShift(dir) {
+  const deck = $('vinyl-deck');
+  if (!deck) return;
+  const cls = dir === 'left' ? 'deck-shift-left' : 'deck-shift-right';
+  deck.classList.remove('deck-shift-left', 'deck-shift-right');
+  void deck.offsetWidth;
+  deck.classList.add(cls);
+  setTimeout(() => deck.classList.remove(cls), 260);
+}
+
+function applyTrackUI(t, { resetCover = true } = {}) {
+  track = {
+    key: t.key || `${t.title}|${t.artist}`,
+    id: t.id || '',
+    title: t.title || '',
+    artist: t.artist || '',
+    album: t.album || '',
+    dur: t.dur || 0,
+    cover: t.cover || '',
+    preview: t.preview || '',
+    source: t.source || activeSource,
+    playlistId: t.playlistId || ''
+  };
+  body.classList.remove('no-media');
+  $('m-title').textContent = $('c-title').textContent = $('np-title').textContent = track.title;
+  $('m-artist').textContent = $('c-artist').textContent = $('np-artist').textContent = track.artist;
+  if ($('v-title')) $('v-title').textContent = track.title;
+  if ($('v-artist')) $('v-artist').textContent = track.artist;
+  hasBgPhoto = false;
+  if (track.cover) setCover(track.cover);
+  else if (resetCover) { coverURL = ''; setCover(''); }
+
+  updateSourceTag();
+  persistStacks();
+  renderQueue();
+  renderVinylPeeks();
+  updateQueueBadges();
+  if (body.classList.contains('library-open') && libTab === 'queue') renderLibContent();
+  loadLyrics(track);
+  if (S.bgMode === 'clip') ensureClip();
+}
+
+async function ensureUpcomingHydrated(t) {
+  if (!t || !t.title || hydratedForKey === t.key) return;
+  if (getUpcoming().length >= 3) return;
+  hydratedForKey = t.key;
+  const key = t.key;
+  const tracks = await api.deezer.hydrateQueue({ title: t.title, artist: t.artist, album: t.album }).catch(() => []);
+  if (!track || track.key !== key || !Array.isArray(tracks) || !tracks.length) return;
+  if (contextQueue.length < 3) {
+    const existing = new Set([track.key, ...priorityQueue.map((x) => x.key), ...userQueue.map((x) => x.key), ...contextQueue.map((x) => x.key)]);
+    for (const item of tracks) {
+      if (!existing.has(item.key)) {
+        contextQueue.push(item);
+        existing.add(item.key);
+      }
+    }
+    renderVinylPeeks();
+    updateQueueBadges();
+    if (body.classList.contains('library-open') && libTab === 'queue') renderLibContent();
+  }
+}
+
+/* ---------- Événements lecteur externe (MPRIS / SMTC) ---------- */
 api.onMedia((m) => {
   if (m.type === 'error') {
     const msg = m.code === 'playerctl-missing' ? tr('Linux : installe playerctl →  sudo apt install playerctl') : tr('Système non supporté');
-    $('empty').querySelector('p').innerHTML = msg; body.classList.add('no-media'); return;
+    $('empty').querySelector('p').innerHTML = msg;
+    if (!track) body.classList.add('no-media');
+    return;
   }
-  if (m.type === 'cover') { if (track && m.key === track.key) setCover('data:image/png;base64,' + m.data); return; }
-  if (!m.active || !m.title) { body.classList.add('no-media'); return; }
+  if (m.type === 'cover') {
+    if (track && m.key === track.key) setCover('data:image/png;base64,' + m.data);
+    return;
+  }
+  if (!m.active || !m.title) {
+    if (activeSource === 'external' && !track) body.classList.add('no-media');
+    return;
+  }
+  if (m.app) externalAppName = m.app;
+
+  // Si on lit déjà dans le lecteur interne (Deezer ou aperçu), on ignore l'état en pause du lecteur externe
+  if (activeSource !== 'external') {
+    if (!m.playing) return;
+    if (m.key === lastExternalKey) return;
+    // L'utilisateur a lancé un nouveau titre sur son lecteur externe : on bascule dessus
+    stopInternalPlayback();
+    activeSource = 'external';
+  }
+  lastExternalKey = m.key;
+
   body.classList.remove('no-media');
-  playing = m.playing; body.classList.toggle('paused', !playing);
-  if (!track || track.key !== m.key) newTrack(m);
-  track.dur = m.dur;
-  if (Math.abs(base.pos + (playing ? performance.now() - base.at : 0) - m.pos) > 250) base = { pos: m.pos, at: performance.now() };
+  playing = m.playing;
+  body.classList.toggle('paused', !playing);
+
+  if (!track || track.key !== m.key) {
+    if (track && suppressExternalShiftKey !== m.key) {
+      pushToPrev(track);
+      removeFromQueuesByKey(m.key);
+    }
+    suppressExternalShiftKey = '';
+    base = { pos: m.pos, at: performance.now() };
+    applyTrackUI({ key: m.key, title: m.title, artist: m.artist, album: m.album, dur: m.dur, source: 'external' });
+    ensureUpcomingHydrated(track);
+  } else {
+    track.dur = m.dur;
+    if (Math.abs(base.pos + (playing ? performance.now() - base.at : 0) - m.pos) > 350) base = { pos: m.pos, at: performance.now() };
+  }
 });
 
-function newTrack(m) {
-  track = { key: m.key, title: m.title, artist: m.artist, album: m.album, dur: m.dur };
-  base = { pos: m.pos, at: performance.now() };
-  coverURL = ''; setCover(''); hasBgPhoto = false;
-  $('m-title').textContent = $('c-title').textContent = $('np-title').textContent = m.title;
-  $('m-artist').textContent = $('c-artist').textContent = $('np-artist').textContent = m.artist;
-  if ($('v-title')) $('v-title').textContent = m.title;
-  if ($('v-artist')) $('v-artist').textContent = m.artist;
+/* ---------- Événements lecteur Deezer embarqué ---------- */
+api.onDeezerEngine((st) => {
+  if (!st || !st.track) return;
+  if (st.playing && activeSource !== 'deezer') {
+    if (activeSource === 'preview') stopPreviewAudio();
+    else if (activeSource === 'external') api.cmd('pause');
+    activeSource = 'deezer';
+  }
+  if (activeSource !== 'deezer') return;
 
-  history = history.filter((h) => h.key !== m.key);
-  history.push({ key: m.key, title: m.title, artist: m.artist, cover: '' });
-  history = history.slice(-24);
-  try { localStorage.setItem('mv-history', JSON.stringify(history)); } catch (e) {}
+  playing = !!st.playing;
+  body.classList.toggle('paused', !playing);
+  base = { pos: st.pos || 0, at: performance.now() };
 
+  if (!track || track.key !== st.track.key) {
+    if (track && (!st.prev || !st.prev.length)) pushToPrev(track);
+    removeFromQueuesByKey(st.track.key);
+    applyTrackUI(st.track);
+  } else if (st.dur) {
+    track.dur = st.dur;
+  }
+
+  if (Array.isArray(st.prev) && st.prev.length) {
+    // Synchronise les précédents réels de Deezer tout en gardant les covers
+    const merged = [...st.prev];
+    const seen = new Set(merged.map((x) => x.key));
+    for (const old of prevStack) {
+      if (!seen.has(old.key) && old.key !== track.key) { merged.push(old); seen.add(old.key); }
+    }
+    prevStack = merged.slice(0, 30);
+  }
+  if (Array.isArray(st.next) && st.next.length) {
+    const pKeys = new Set([track.key, ...priorityQueue.map((x) => x.key), ...userQueue.map((x) => x.key)]);
+    contextQueue = st.next.filter((x) => !pKeys.has(x.key));
+  }
+  persistStacks();
   renderQueue();
-  renderVinylRails();
-  loadLyrics(m);
-  if (S.bgMode === 'clip') ensureClip();
+  renderVinylPeeks();
+  updateQueueBadges();
+  if (body.classList.contains('library-open') && libTab === 'queue') renderLibContent();
+});
+
+api.onDeezerStatus((st) => {
+  deezerStatus = st || deezerStatus;
+  updateSourceTag();
+  renderLibHeader();
+  if (body.classList.contains('library-open') && libTab === 'playlists') loadPlaylistsView(true);
+});
+
+/* ---------- Lecteur interne (Deezer connecté ou aperçu 30s HQ) ---------- */
+function stopPreviewAudio() {
+  if (!previewAudio) return;
+  previewAudio.pause();
+  previewAudio.removeAttribute('src');
+  previewAudio.load();
+}
+
+function stopInternalPlayback() {
+  stopPreviewAudio();
+  if (activeSource === 'deezer') api.deezer.cmd('pause');
+}
+
+function connectPreviewAnalyser() {
+  if (previewCtxConnected || audioOK || !previewAudio) return;
+  try {
+    const ctx = new AudioContext();
+    sampleRate = ctx.sampleRate;
+    const src = ctx.createMediaElementSource(previewAudio);
+    analyser = ctx.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = .72;
+    src.connect(analyser);
+    analyser.connect(ctx.destination);
+    freq = new Uint8Array(analyser.frequencyBinCount);
+    audioOK = true;
+    previewCtxConnected = true;
+  } catch {}
+}
+
+previewAudio.addEventListener('play', () => {
+  if (activeSource !== 'preview') return;
+  playing = true;
+  body.classList.toggle('paused', false);
+  connectPreviewAnalyser();
+});
+previewAudio.addEventListener('pause', () => {
+  if (activeSource !== 'preview') return;
+  playing = false;
+  body.classList.toggle('paused', true);
+});
+previewAudio.addEventListener('loadedmetadata', () => {
+  if (activeSource === 'preview' && track && Number.isFinite(previewAudio.duration) && previewAudio.duration > 0) {
+    track.dur = Math.round(previewAudio.duration * 1000);
+  }
+});
+previewAudio.addEventListener('ended', () => {
+  if (activeSource !== 'preview') return;
+  if (getUpcoming().length > 0) playFromUpcoming(0);
+  else { playing = false; body.classList.add('paused'); }
+});
+
+async function startTrackPlayback(target, opts = {}) {
+  // 1. Si compte Deezer connecté, lecture complète via le moteur web Deezer
+  if (deezerStatus.mode === 'deezer-account') {
+    if (activeSource === 'external') api.cmd('pause');
+    stopPreviewAudio();
+    activeSource = 'deezer';
+    applyTrackUI(target);
+    playing = true;
+    body.classList.remove('paused');
+    base = { pos: 0, at: performance.now() };
+    const res = await api.deezer.playTrack({
+      id: target.id,
+      playlistId: opts.playlistId || '',
+      index: opts.playlistIndex || 0,
+      title: target.title,
+      artist: target.artist
+    });
+    if (res && res.ok) {
+      ensureUpcomingHydrated(track);
+      return;
+    }
+    // Si dzPlayer n'a pas encore démarré, repli transparent sur aperçu audio
+  }
+
+  // 2. Lecture via aperçu audio Deezer intégré (fonctionne même sans connexion)
+  let resolved = target;
+  if (!resolved.preview) {
+    const fetched = await api.deezer.trackPreview({ id: target.id, title: target.title, artist: target.artist }).catch(() => null);
+    if (fetched) {
+      resolved = { ...target, ...fetched, cover: target.cover || fetched.cover, preview: fetched.preview };
+    }
+  }
+  if (resolved.preview) {
+    if (activeSource === 'external') api.cmd('pause');
+    activeSource = 'preview';
+    applyTrackUI(resolved);
+    previewAudio.src = resolved.preview;
+    previewAudio.currentTime = 0;
+    previewAudio.play().catch(() => {});
+    playing = true;
+    body.classList.remove('paused');
+    ensureUpcomingHydrated(track);
+    if (deezerStatus.mode !== 'deezer-account') {
+      showToast(`▶ ${resolved.title} (aperçu 30s · connecte Deezer pour le titre complet)`);
+    }
+    return;
+  }
+
+  // 3. Repli lecteur externe si aucune URL Deezer n'existe
+  if (opts.externalSteps) {
+    suppressExternalShiftKey = target.key;
+    applyTrackUI(target);
+    const cmdName = opts.externalSteps < 0 ? 'prev' : 'next';
+    const count = Math.abs(opts.externalSteps);
+    for (let i = 0; i < count; i++) {
+      setTimeout(() => api.cmd(cmdName), i * 180);
+    }
+  } else {
+    showToast(`Connecte ton compte Deezer pour lire "${target.title}"`);
+  }
+}
+
+/* ---------- Navigation directe par clic sur pochette (Précédents / Suivants) ---------- */
+async function playFromPrevious(prevIndex) {
+  if (prevIndex < 0 || prevIndex >= prevStack.length) return;
+  const target = prevStack[prevIndex];
+  const skipped = prevStack.slice(0, prevIndex); // entre le titre actuel et target
+  prevStack.splice(0, prevIndex + 1);
+
+  // On remet le titre en cours (et les titres sautés) tout devant la file à suivre pour ne rien perdre
+  const toRestore = [];
+  for (let i = skipped.length - 1; i >= 0; i--) toRestore.push(skipped[i]);
+  if (track) {
+    toRestore.push({
+      key: track.key, id: track.id || '', title: track.title, artist: track.artist,
+      album: track.album || '', dur: track.dur || 0, cover: track.cover || coverURL || '',
+      preview: track.preview || '', source: track.source || activeSource, playlistId: track.playlistId || ''
+    });
+  }
+  const restoreKeys = new Set(toRestore.map((x) => x.key));
+  contextQueue = [...toRestore, ...contextQueue.filter((x) => !restoreKeys.has(x.key))];
+
+  animateDeckShift('right');
+  // Si on est en mode externe pur et le titre vient de l'historique externe, on commande le lecteur externe
+  if (activeSource === 'external' && deezerStatus.mode !== 'deezer-account' && target.source === 'external') {
+    suppressExternalShiftKey = target.key;
+    applyTrackUI(target);
+    const steps = prevIndex + 1;
+    for (let i = 0; i < steps; i++) setTimeout(() => api.cmd('prev'), i * 200);
+    return;
+  }
+  await startTrackPlayback(target, { externalSteps: -(prevIndex + 1) });
+}
+
+async function playFromUpcoming(upIndex) {
+  const up = getUpcoming();
+  if (upIndex < 0 || upIndex >= up.length) return;
+  const target = up[upIndex];
+
+  // Déplacer le titre actuel + les titres sautés dans les précédents (dans l'ordre chronologique)
+  if (track) pushToPrev(track);
+  for (let i = 0; i < upIndex; i++) {
+    const skipped = up[i];
+    removeFromQueuesByKey(skipped.key);
+    pushToPrev(skipped);
+  }
+  removeFromQueuesByKey(target.key);
+
+  animateDeckShift('left');
+  await startTrackPlayback(target, {
+    playlistId: target.playlistId || (activePlaylist ? activePlaylist.id : ''),
+    externalSteps: upIndex + 1
+  });
+}
+
+function addPlayNext(t) {
+  if (!t || !t.title) return;
+  const clean = {
+    key: t.key || `${t.title}|${t.artist}`, id: t.id || '', title: t.title, artist: t.artist || '',
+    album: t.album || '', dur: t.dur || 0, cover: t.cover || '', preview: t.preview || '',
+    source: t.source || 'deezer', playlistId: t.playlistId || ''
+  };
+  priorityQueue = priorityQueue.filter((x) => x.key !== clean.key);
+  priorityQueue.unshift(clean);
+  if (deezerStatus.mode === 'deezer-account' && activeSource === 'deezer') {
+    api.deezer.queueAction('next', clean).catch(() => {});
+  }
+  persistStacks();
+  renderVinylPeeks();
+  updateQueueBadges();
+  if (body.classList.contains('library-open') && libTab === 'queue') renderLibContent();
+  showToast(`⏭ "${clean.title}" — ${tr('Écouter juste après')}`);
+}
+
+function addToQueue(t) {
+  if (!t || !t.title) return;
+  const clean = {
+    key: t.key || `${t.title}|${t.artist}`, id: t.id || '', title: t.title, artist: t.artist || '',
+    album: t.album || '', dur: t.dur || 0, cover: t.cover || '', preview: t.preview || '',
+    source: t.source || 'deezer', playlistId: t.playlistId || ''
+  };
+  userQueue.push(clean);
+  if (deezerStatus.mode === 'deezer-account' && activeSource === 'deezer') {
+    api.deezer.queueAction('queue', clean).catch(() => {});
+  }
+  persistStacks();
+  renderVinylPeeks();
+  updateQueueBadges();
+  if (body.classList.contains('library-open') && libTab === 'queue') renderLibContent();
+  showToast(`➕ "${clean.title}" — ${tr('Ajouter à la file d\'attente')}`);
+}
+
+async function playTrackDirect(t, playlistMeta = null, playlistTracks = null, indexInPl = 0) {
+  if (!t || !t.title) return;
+  if (track && track.key !== t.key) pushToPrev(track);
+  removeFromQueuesByKey(t.key);
+
+  if (playlistMeta && Array.isArray(playlistTracks)) {
+    activePlaylist = playlistMeta;
+    // Les titres avant indexInPl peuvent enrichir les précédents si la pile est légère
+    const before = playlistTracks.slice(Math.max(0, indexInPl - 2), indexInPl);
+    if (prevStack.length < 2 && before.length) {
+      before.forEach((b) => { if (!prevStack.some((x) => x.key === b.key)) prevStack.push(b); });
+    }
+    contextQueue = playlistTracks.slice(indexInPl + 1);
+  }
+
+  animateDeckShift('left');
+  await startTrackPlayback(t, {
+    playlistId: playlistMeta ? playlistMeta.id : '',
+    playlistIndex: indexInPl
+  });
 }
 
 /* ----- extraction couleurs néon (pochette + photo de fond) ----- */
@@ -202,20 +656,6 @@ function rgb2hsl(r, g, b) {
   if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
     h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; }
   return [h, s, l];
-}
-
-function hslToRgbStr(h, s, l) {
-  const c = (1 - Math.abs(2 * l - 1)) * s;
-  const x = c * (1 - Math.abs((h / 60) % 2 - 1));
-  const m = l - c / 2;
-  let r = 0, g = 0, b = 0;
-  if (0 <= h && h < 60) { r = c; g = x; b = 0; }
-  else if (60 <= h && h < 120) { r = x; g = c; b = 0; }
-  else if (120 <= h && h < 180) { r = 0; g = c; b = x; }
-  else if (180 <= h && h < 240) { r = 0; g = x; b = c; }
-  else if (240 <= h && h < 300) { r = x; g = 0; b = c; }
-  else if (300 <= h && h < 360) { r = c; g = 0; b = x; }
-  return `${Math.round((r + m) * 255)}, ${Math.round((g + m) * 255)}, ${Math.round((b + m) * 255)}`;
 }
 
 function getDominantHues(d) {
@@ -263,9 +703,7 @@ function extractBgColors(img) {
       autoBg = `hsl(${bgHue} 100% 60%)`;
       applyColors();
     }
-  } catch (e) {
-    console.warn('extractBgColors error', e);
-  }
+  } catch {}
 }
 
 function applyColors() {
@@ -274,113 +712,545 @@ function applyColors() {
   const c2 = S.accentAuto ? autoBg : S.accent2;
   r.setProperty('--c1', c1);
   r.setProperty('--c2', c2);
-  r.setProperty('--c1-rgb', hslToRgbStr(coverHue, 1, 0.6));
-  r.setProperty('--c2-rgb', hslToRgbStr(bgHue, 1, 0.6));
   r.setProperty('--neon-glow', `color-mix(in srgb, ${c1} 50%, ${c2})`);
   if (typeof pal !== 'undefined') pal.key = '';
 }
 
 function setCover(url) {
   coverURL = url;
-  const h = history.find((x) => track && x.key === track.key);
   $('cover').src = url || ''; $('c-cover').src = url || ''; $('np-cover').src = url || '';
   if ($('v-sleeve-img')) $('v-sleeve-img').src = url || '';
   if ($('v-label-img')) $('v-label-img').src = url || '';
   $('bg-cover').style.backgroundImage = url ? `url(${url})` : '';
+  if (track && url) track.cover = url;
   if (!url) return;
   const img = new Image();
   img.crossOrigin = 'anonymous';
   img.onload = () => {
-    const c = document.createElement('canvas'); c.width = c.height = 36;
-    const x = c.getContext('2d'); x.drawImage(img, 0, 0, 36, 36);
-    extractCoverColors(x.getImageData(0, 0, 36, 36).data);
-    const t = document.createElement('canvas'); t.width = t.height = 120;
-    t.getContext('2d').drawImage(img, 0, 0, 120, 120);
-    if (h) {
-      h.cover = t.toDataURL('image/jpeg', .8);
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 36;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, 36, 36);
+      extractCoverColors(x.getImageData(0, 0, 36, 36).data);
+      const t = document.createElement('canvas'); t.width = t.height = 160;
+      t.getContext('2d').drawImage(img, 0, 0, 160, 160);
+      const thumb = t.toDataURL('image/jpeg', .82);
+      if (track && !/^https?:/.test(url)) track.cover = thumb;
       renderQueue();
-      renderVinylRails();
-      try { localStorage.setItem('mv-history', JSON.stringify(history)); } catch (e) {}
-    }
+      renderVinylPeeks();
+      persistStacks();
+    } catch {}
   };
   img.src = url;
 }
 
-/* ----- file latérale classique ----- */
+/* ----- file latérale classique (modes Visualiseur / Paroles) ----- */
 function renderQueue() {
   const q = $('queue'); q.innerHTML = '';
-  const items = history.slice(-S.queueCount).reverse();
-  items.forEach((h) => {
-    const d = document.createElement('div'); d.className = 'q' + (track && h.key === track.key ? ' now' : '');
-    if (h.cover) d.style.backgroundImage = `url(${h.cover})`; else d.style.background = 'linear-gradient(135deg,#333,#111)';
-    d.title = h.title ? `${h.title} — ${h.artist}` : h.key.replace('|', ' — ');
+  const list = [];
+  if (track) list.push({ item: track, kind: 'now', idx: 0 });
+  const up = getUpcoming();
+  up.slice(0, Math.max(1, Math.floor((S.queueCount - 1) / 2))).forEach((u, i) => list.push({ item: u, kind: 'next', idx: i }));
+  const remain = S.queueCount - list.length;
+  prevStack.slice(0, Math.max(0, remain)).forEach((p, i) => list.push({ item: p, kind: 'prev', idx: i }));
+
+  list.forEach(({ item, kind, idx }) => {
+    const d = document.createElement('div');
+    d.className = 'q' + (kind === 'now' ? ' now' : '');
+    if (item.cover) d.style.backgroundImage = `url(${item.cover})`;
+    else d.style.background = 'linear-gradient(135deg,#333,#111)';
+    d.title = `${item.title} — ${item.artist}`;
+    if (kind === 'next') d.onclick = () => playFromUpcoming(idx);
+    else if (kind === 'prev') d.onclick = () => playFromPrevious(idx);
     q.appendChild(d);
   });
 }
 
-/* ----- rails latéraux du Mode Vinyle (file d'attente à gauche et à droite) ----- */
-function renderVinylRails() {
-  const left = $('rail-left-list'), right = $('rail-right-list');
-  if (!left || !right) return;
-  left.innerHTML = ''; right.innerHTML = '';
-
-  const curKey = track ? track.key : '';
-  const curIdxInHist = history.findIndex((h) => h.key === curKey);
-  const prevItems = curIdxInHist > 0 ? history.slice(0, curIdxInHist).reverse() : history.filter((h) => h.key !== curKey).reverse();
-  const nextItems = curIdxInHist >= 0 ? history.slice(curIdxInHist + 1) : [];
-
-  // Rail gauche : Précédents
-  if (!prevItems.length) {
-    const emptyMsg = document.createElement('div');
-    emptyMsg.className = 'rail-empty';
-    emptyMsg.textContent = tr('Aucun morceau précédent');
-    left.appendChild(emptyMsg);
-  } else {
-    prevItems.slice(0, 5).forEach((h, idx) => {
-      const card = createRailCard(h, idx === 0 ? tr('Dernier joué') : `#${idx + 1}`, false);
-      card.onclick = () => api.cmd('prev');
-      left.appendChild(card);
-    });
-  }
-
-  // Rail droit : En cours et File d'attente / Récents
-  const queueItems = nextItems.length ? nextItems : history.slice(0, 6);
-  queueItems.forEach((h, idx) => {
-    const isNow = h.key === curKey;
-    const badgeText = isNow ? '● EN COURS' : `#${idx + 1}`;
-    const card = createRailCard(h, badgeText, isNow);
-    right.appendChild(card);
-  });
-}
-
-function createRailCard(h, badge, isNow) {
+/* ----- Mode Vinyle : 2 pochettes précédentes (gauche) & 2 suivantes (droite) qui dépassent ----- */
+function makePeekCard(item, posClass, badgeText, isPriority, onClick) {
   const card = document.createElement('div');
-  card.className = 'rail-card' + (isNow ? ' active-track' : '');
-  const coverDiv = document.createElement('div');
-  coverDiv.className = 'rail-cover';
-  if (h.cover) coverDiv.style.backgroundImage = `url(${h.cover})`;
-  else coverDiv.style.background = 'linear-gradient(135deg,#222,#111)';
+  card.className = `peek-card ${posClass}` + (item.cover ? '' : ' no-img');
+  card.title = `${item.title} — ${item.artist}`;
 
-  const info = document.createElement('div');
-  info.className = 'rail-info';
-  const t = document.createElement('div');
-  t.className = 'rail-title-text';
-  t.textContent = h.title || h.key.split('|')[1] || h.key;
-  const a = document.createElement('div');
-  a.className = 'rail-artist-text';
-  a.textContent = h.artist || h.key.split('|')[0] || '';
-  const b = document.createElement('span');
-  b.className = 'rail-badge' + (isNow ? ' now' : '');
-  b.textContent = badge;
+  const img = document.createElement('img');
+  if (item.cover) img.src = item.cover;
+  img.alt = item.title;
 
-  info.append(t, a, b);
-  card.append(coverDiv, info);
+  const ov = document.createElement('div');
+  ov.className = 'peek-overlay';
+
+  const pill = document.createElement('span');
+  pill.className = 'peek-pill' + (isPriority ? ' priority' : '');
+  pill.textContent = badgeText;
+
+  const playIco = document.createElement('div');
+  playIco.className = 'peek-play-ico';
+  playIco.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>';
+
+  const meta = document.createElement('div');
+  meta.className = 'peek-meta';
+  const ti = document.createElement('div'); ti.className = 'peek-title'; ti.textContent = item.title;
+  const ar = document.createElement('div'); ar.className = 'peek-artist'; ar.textContent = item.artist;
+  meta.append(ti, ar);
+
+  ov.append(pill, playIco, meta);
+  card.append(img, ov);
+  card.onclick = onClick;
   return card;
 }
 
+function renderVinylPeeks() {
+  const left = $('vinyl-prev-stack'), right = $('vinyl-next-stack');
+  if (!left || !right) return;
+  left.innerHTML = '';
+  right.innerHTML = '';
+
+  // Gauche : les 2 précédents (prevStack[1] qui dépasse du bord gauche, prevStack[0] juste devant)
+  if (prevStack[1]) {
+    left.appendChild(makePeekCard(prevStack[1], 'peek-outer', `${tr('Précédent')} -2`, false, () => playFromPrevious(1)));
+  }
+  if (prevStack[0]) {
+    left.appendChild(makePeekCard(prevStack[0], 'peek-inner', `${tr('Précédent')} -1`, false, () => playFromPrevious(0)));
+  }
+
+  // Droite : les 2 suivants de la file d'attente (up[1] qui dépasse du bord droit, up[0] juste devant)
+  const up = getUpcoming();
+  if (up[1]) {
+    const isPrio = up[1]._bucket === 'priority';
+    const label = isPrio ? `⚡ ${tr('Juste après')}` : `${tr('Suivant')} +2`;
+    right.appendChild(makePeekCard(up[1], 'peek-outer', label, isPrio, () => playFromUpcoming(1)));
+  }
+  if (up[0]) {
+    const isPrio = up[0]._bucket === 'priority';
+    const label = isPrio ? `⚡ ${tr('Juste après')}` : `${tr('Suivant')} +1`;
+    right.appendChild(makePeekCard(up[0], 'peek-inner', label, isPrio, () => playFromUpcoming(0)));
+  }
+}
+
+function updateQueueBadges() {
+  const userCount = priorityQueue.length + userQueue.length;
+  const totalUp = getUpcoming().length;
+  const b = $('lib-badge');
+  if (b) {
+    b.textContent = userCount > 0 ? String(userCount) : '';
+    b.classList.toggle('show', userCount > 0);
+  }
+  const tp = $('tab-q-count');
+  if (tp) tp.textContent = totalUp > 0 ? String(totalUp) : '';
+}
+
+/* =================== TIROIR BIBLIOTHÈQUE : FILE D'ATTENTE, PLAYLISTS & RECHERCHE =================== */
+let libTab = 'queue';           // 'queue' | 'playlists' | 'search'
+let playlistsData = null;       // { userPlaylists, mprisPlaylists, featuredPlaylists }
+let openedPlaylist = null;      // { meta, tracks }
+let searchQuery = '';
+let searchResults = null;
+let searchDebounce = null;
+
+function openLibrary(tab) {
+  if (tab) setLibTab(tab);
+  body.classList.add('library-open');
+  body.classList.remove('settings-open');
+  renderLibHeader();
+  renderLibContent();
+}
+
+function closeLibrary() {
+  body.classList.remove('library-open');
+}
+
+function toggleLibrary(tab) {
+  if (body.classList.contains('library-open') && (!tab || tab === libTab)) closeLibrary();
+  else openLibrary(tab || libTab);
+}
+
+function setLibTab(tab) {
+  libTab = tab;
+  document.querySelectorAll('.lib-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  if (tab === 'playlists' && !playlistsData) loadPlaylistsView(false);
+  renderLibContent();
+}
+
+function renderLibHeader() {
+  const box = $('lib-account');
+  if (!box) return;
+  box.innerHTML = '';
+
+  if (deezerStatus.connected && deezerStatus.user) {
+    const u = deezerStatus.user;
+    if (u.picture) {
+      const av = document.createElement('img'); av.className = 'lib-avatar'; av.src = u.picture; av.alt = u.name;
+      box.appendChild(av);
+    }
+    const info = document.createElement('div'); info.className = 'lib-user-info';
+    const nm = document.createElement('div'); nm.className = 'lib-user-name'; nm.textContent = u.name;
+    const sub = document.createElement('div'); sub.className = 'lib-user-sub';
+    const modeLbl = deezerStatus.mode === 'deezer-account' ? 'Deezer connecté' : 'Profil public Deezer';
+    sub.innerHTML = `<span class="lib-dot"></span><span>${modeLbl}</span>`;
+    info.append(nm, sub);
+    box.appendChild(info);
+
+    if (deezerStatus.mode === 'deezer-account') {
+      const wBtn = document.createElement('button'); wBtn.className = 'lib-btn small'; wBtn.textContent = tr('Fenêtre Deezer');
+      wBtn.onclick = () => api.deezer.showWindow();
+      box.appendChild(wBtn);
+    } else {
+      const cBtn = document.createElement('button'); cBtn.className = 'lib-btn primary small'; cBtn.textContent = tr('Connecter Deezer');
+      cBtn.onclick = async () => { await api.deezer.connect(); await loadPlaylistsView(true); };
+      box.appendChild(cBtn);
+    }
+    const dBtn = document.createElement('button'); dBtn.className = 'lib-btn small'; dBtn.textContent = tr('Déconnecter');
+    dBtn.onclick = async () => {
+      try { localStorage.removeItem('mv-dz-public-id'); } catch {}
+      await api.deezer.disconnect();
+      playlistsData = null; openedPlaylist = null;
+      renderLibHeader();
+      if (libTab === 'playlists') loadPlaylistsView(true);
+    };
+    box.appendChild(dBtn);
+  } else {
+    const info = document.createElement('div'); info.className = 'lib-user-info';
+    const nm = document.createElement('div'); nm.className = 'lib-user-name';
+    nm.textContent = externalAppName ? `Connecté : ${externalAppName}` : 'Deezer / Lecteur';
+    const sub = document.createElement('div'); sub.className = 'lib-user-sub';
+    sub.innerHTML = `<span class="lib-dot guest"></span><span>Connecte Deezer pour toutes tes playlists</span>`;
+    info.append(nm, sub);
+
+    const cBtn = document.createElement('button'); cBtn.className = 'lib-btn primary small'; cBtn.textContent = tr('Connecter Deezer');
+    cBtn.onclick = async () => {
+      cBtn.disabled = true; cBtn.textContent = tr('Chargement…');
+      const st = await api.deezer.connect();
+      deezerStatus = st || deezerStatus;
+      renderLibHeader();
+      if (deezerStatus.connected) {
+        showToast(`🎵 Deezer connecté : ${deezerStatus.user.name}`);
+        await loadPlaylistsView(true);
+      }
+    };
+
+    const idBtn = document.createElement('button'); idBtn.className = 'lib-btn small'; idBtn.textContent = tr('ID profil');
+    idBtn.onclick = () => {
+      $('lib-id-bar').classList.toggle('hidden');
+      if (!$('lib-id-bar').classList.contains('hidden')) $('lib-id-input').focus();
+    };
+
+    box.append(info, cBtn, idBtn);
+  }
+}
+
+async function loadPlaylistsView(force = false) {
+  if (playlistsData && !force) { renderLibContent(); return; }
+  const root = $('lib-content');
+  if (libTab === 'playlists' && root) root.innerHTML = `<div class="lib-empty">${tr('Chargement…')}</div>`;
+  playlistsData = await api.deezer.playlists().catch(() => ({ userPlaylists: [], mprisPlaylists: [], featuredPlaylists: [] }));
+  if (libTab === 'playlists') renderLibContent();
+}
+
+async function openPlaylistDetail(pl) {
+  if (pl.source === 'mpris') {
+    const ok = await api.deezer.activateMprisPlaylist(pl.id);
+    if (ok) showToast(`▶ Playlist "${pl.title}" lancée sur ${pl.creator}`);
+    return;
+  }
+  const root = $('lib-content');
+  root.innerHTML = `<div class="lib-empty">${tr('Chargement…')}</div>`;
+  const res = await api.deezer.playlistTracks(pl.id).catch(() => ({ playlist: pl, tracks: [] }));
+  openedPlaylist = { meta: res.playlist || pl, tracks: res.tracks || [] };
+  renderLibContent();
+}
+
+function makeTrackRow(item, opts = {}) {
+  const row = document.createElement('div');
+  row.className = 'track-row' + (opts.isNow ? ' is-now' : '') + (opts.isPriority ? ' is-priority' : '');
+
+  const thumb = document.createElement('div'); thumb.className = 'track-thumb';
+  if (item.cover) {
+    const im = document.createElement('img'); im.src = item.cover; im.alt = item.title;
+    thumb.appendChild(im);
+  }
+  const ov = document.createElement('div'); ov.className = 'track-thumb-play'; ov.textContent = '▶';
+  thumb.appendChild(ov);
+
+  const meta = document.createElement('div'); meta.className = 'track-meta';
+  const name = document.createElement('div'); name.className = 'track-name'; name.textContent = item.title;
+  const sub = document.createElement('div'); sub.className = 'track-sub';
+  const durTxt = item.dur ? ' · ' + fmt(item.dur) : '';
+  sub.textContent = (item.artist || '') + durTxt;
+  meta.append(name, sub);
+
+  const acts = document.createElement('div'); acts.className = 'track-actions';
+
+  if (opts.allowPlayNext !== false) {
+    const bNext = document.createElement('button');
+    bNext.className = 't-act'; bNext.type = 'button'; bNext.title = tr('Écouter juste après');
+    bNext.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>';
+    bNext.onclick = (e) => { e.stopPropagation(); addPlayNext(item); };
+    acts.appendChild(bNext);
+  }
+
+  if (opts.allowAddQueue !== false) {
+    const bQ = document.createElement('button');
+    bQ.className = 't-act'; bQ.type = 'button'; bQ.title = tr('Ajouter à la file d\'attente');
+    bQ.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+    bQ.onclick = (e) => { e.stopPropagation(); addToQueue(item); };
+    acts.appendChild(bQ);
+  }
+
+  if (opts.onRemove) {
+    const bRm = document.createElement('button');
+    bRm.className = 't-act danger'; bRm.type = 'button'; bRm.title = 'Retirer'; bRm.textContent = '✕';
+    bRm.onclick = (e) => { e.stopPropagation(); opts.onRemove(); };
+    acts.appendChild(bRm);
+  }
+
+  row.append(thumb, meta, acts);
+  if (opts.onPlay) row.onclick = opts.onPlay;
+  return row;
+}
+
+function makePlaylistCard(pl) {
+  const card = document.createElement('div'); card.className = 'pl-card';
+  const cov = document.createElement('div'); cov.className = 'pl-cover' + (pl.isLoved && !pl.picture ? ' loved' : '');
+  if (pl.picture) cov.style.backgroundImage = `url(${pl.picture})`;
+  else if (pl.isLoved) cov.textContent = '♥';
+  if (pl.isPrivate) {
+    const tg = document.createElement('span'); tg.className = 'pl-tag'; tg.textContent = tr('Privée'); cov.appendChild(tg);
+  } else if (pl.source === 'mpris') {
+    const tg = document.createElement('span'); tg.className = 'pl-tag'; tg.textContent = pl.creator; cov.appendChild(tg);
+  }
+  const inf = document.createElement('div'); inf.className = 'pl-info';
+  const ti = document.createElement('div'); ti.className = 'pl-title'; ti.textContent = pl.title;
+  const sub = document.createElement('div'); sub.className = 'pl-sub';
+  sub.textContent = pl.nbTracks ? `${pl.nbTracks} ${tr('titres')}` : (pl.creator || '');
+  inf.append(ti, sub);
+  card.append(cov, inf);
+  card.onclick = () => openPlaylistDetail(pl);
+  return card;
+}
+
+function renderLibContent() {
+  const root = $('lib-content');
+  if (!root) return;
+  root.innerHTML = '';
+
+  /* ----- ONGLET 1 : FILE D'ATTENTE ACTUELLE ----- */
+  if (libTab === 'queue') {
+    if (track) {
+      const h = document.createElement('div'); h.className = 'lib-section-head'; h.textContent = tr('En cours de lecture');
+      root.appendChild(h);
+      root.appendChild(makeTrackRow(track, { isNow: true, allowPlayNext: false, allowAddQueue: false }));
+    }
+
+    if (priorityQueue.length) {
+      const h = document.createElement('div'); h.className = 'lib-section-head sec-c2';
+      h.innerHTML = `<span>⚡ ${tr('À écouter juste après')} (${priorityQueue.length})</span>`;
+      const clr = document.createElement('button'); clr.className = 'lib-clear-btn'; clr.textContent = tr('Vider');
+      clr.onclick = () => { priorityQueue = []; persistStacks(); renderVinylPeeks(); updateQueueBadges(); renderLibContent(); };
+      h.appendChild(clr);
+      root.appendChild(h);
+      priorityQueue.forEach((item, i) => {
+        root.appendChild(makeTrackRow(item, {
+          isPriority: true,
+          allowPlayNext: false,
+          onPlay: () => playFromUpcoming(i),
+          onRemove: () => { priorityQueue.splice(i, 1); persistStacks(); renderVinylPeeks(); updateQueueBadges(); renderLibContent(); }
+        }));
+      });
+    }
+
+    if (userQueue.length) {
+      const h = document.createElement('div'); h.className = 'lib-section-head';
+      h.innerHTML = `<span>${tr('File d\'attente')} (${userQueue.length})</span>`;
+      const clr = document.createElement('button'); clr.className = 'lib-clear-btn'; clr.textContent = tr('Vider');
+      clr.onclick = () => { userQueue = []; persistStacks(); renderVinylPeeks(); updateQueueBadges(); renderLibContent(); };
+      h.appendChild(clr);
+      root.appendChild(h);
+      userQueue.forEach((item, i) => {
+        const globalUpIdx = priorityQueue.length + i;
+        root.appendChild(makeTrackRow(item, {
+          onPlay: () => playFromUpcoming(globalUpIdx),
+          onRemove: () => { userQueue.splice(i, 1); persistStacks(); renderVinylPeeks(); updateQueueBadges(); renderLibContent(); }
+        }));
+      });
+    }
+
+    const ctxLabel = activePlaylist ? `${tr('À suivre')} · ${activePlaylist.title}` : tr('À suivre');
+    if (contextQueue.length) {
+      const h = document.createElement('div'); h.className = 'lib-section-head sec-muted'; h.textContent = `${ctxLabel} (${contextQueue.length})`;
+      root.appendChild(h);
+      contextQueue.slice(0, 30).forEach((item, i) => {
+        const globalUpIdx = priorityQueue.length + userQueue.length + i;
+        root.appendChild(makeTrackRow(item, {
+          onPlay: () => playFromUpcoming(globalUpIdx)
+        }));
+      });
+    } else if (!priorityQueue.length && !userQueue.length) {
+      const emp = document.createElement('div'); emp.className = 'lib-empty';
+      emp.textContent = tr('File d\'attente vide');
+      root.appendChild(emp);
+    }
+
+    if (prevStack.length) {
+      const h = document.createElement('div'); h.className = 'lib-section-head sec-muted';
+      h.textContent = `${tr('Précédents')} (${prevStack.length})`;
+      root.appendChild(h);
+      prevStack.slice(0, 15).forEach((item, i) => {
+        root.appendChild(makeTrackRow(item, {
+          onPlay: () => playFromPrevious(i)
+        }));
+      });
+    }
+    return;
+  }
+
+  /* ----- ONGLET 2 : PLAYLISTS ----- */
+  if (libTab === 'playlists') {
+    if (openedPlaylist) {
+      const backBtn = document.createElement('button');
+      backBtn.className = 'lib-btn small'; backBtn.textContent = tr('← Retour');
+      backBtn.onclick = () => { openedPlaylist = null; renderLibContent(); };
+      root.appendChild(backBtn);
+
+      const m = openedPlaylist.meta;
+      const head = document.createElement('div'); head.className = 'pl-detail-head';
+      const cov = document.createElement('img'); cov.className = 'pl-detail-cover';
+      if (m.picture) cov.src = m.picture;
+      const dm = document.createElement('div'); dm.className = 'pl-detail-meta';
+      const h3 = document.createElement('h3'); h3.textContent = m.title;
+      const p = document.createElement('p'); p.textContent = `${openedPlaylist.tracks.length} ${tr('titres')}${m.creator ? ' · ' + m.creator : ''}`;
+      const btns = document.createElement('div'); btns.className = 'pl-detail-btns';
+
+      const bAll = document.createElement('button'); bAll.className = 'lib-btn primary small'; bAll.textContent = '▶ ' + tr('Tout lire');
+      bAll.onclick = () => { if (openedPlaylist.tracks.length) playTrackDirect(openedPlaylist.tracks[0], m, openedPlaylist.tracks, 0); };
+      const bAddAll = document.createElement('button'); bAddAll.className = 'lib-btn small'; bAddAll.textContent = '+ ' + tr('Tout ajouter à la file');
+      bAddAll.onclick = () => {
+        openedPlaylist.tracks.forEach((t) => userQueue.push({ ...t }));
+        persistStacks(); renderVinylPeeks(); updateQueueBadges();
+        showToast(`➕ ${openedPlaylist.tracks.length} ${tr('titres')} ajoutés à la file`);
+      };
+      btns.append(bAll, bAddAll);
+      dm.append(h3, p, btns);
+      head.append(cov, dm);
+      root.appendChild(head);
+
+      openedPlaylist.tracks.forEach((item, i) => {
+        root.appendChild(makeTrackRow(item, {
+          isNow: track && track.key === item.key,
+          onPlay: () => playTrackDirect(item, m, openedPlaylist.tracks, i)
+        }));
+      });
+      return;
+    }
+
+    if (!playlistsData) {
+      loadPlaylistsView(false);
+      return;
+    }
+
+    const { userPlaylists = [], mprisPlaylists = [], featuredPlaylists = [] } = playlistsData;
+
+    if (userPlaylists.length) {
+      const h = document.createElement('div'); h.className = 'lib-section-head';
+      h.innerHTML = `<span>${tr('Mes playlists Deezer')} (${userPlaylists.length})</span>`;
+      const ref = document.createElement('button'); ref.className = 'lib-clear-btn'; ref.textContent = tr('Actualiser');
+      ref.onclick = () => loadPlaylistsView(true);
+      h.appendChild(ref);
+      root.appendChild(h);
+      const grid = document.createElement('div'); grid.className = 'pl-grid';
+      userPlaylists.forEach((pl) => grid.appendChild(makePlaylistCard(pl)));
+      root.appendChild(grid);
+    }
+
+    if (mprisPlaylists.length) {
+      const h = document.createElement('div'); h.className = 'lib-section-head sec-c2';
+      h.textContent = `${tr('Playlists du lecteur connecté')} (${mprisPlaylists.length})`;
+      root.appendChild(h);
+      const grid = document.createElement('div'); grid.className = 'pl-grid';
+      mprisPlaylists.forEach((pl) => grid.appendChild(makePlaylistCard(pl)));
+      root.appendChild(grid);
+    }
+
+    if (featuredPlaylists.length) {
+      const h = document.createElement('div'); h.className = 'lib-section-head sec-muted';
+      h.innerHTML = `<span>${tr('Playlists populaires')}</span>`;
+      if (!userPlaylists.length) {
+        const ref = document.createElement('button'); ref.className = 'lib-clear-btn'; ref.textContent = tr('Actualiser');
+        ref.onclick = () => loadPlaylistsView(true);
+        h.appendChild(ref);
+      }
+      root.appendChild(h);
+      const grid = document.createElement('div'); grid.className = 'pl-grid';
+      featuredPlaylists.forEach((pl) => grid.appendChild(makePlaylistCard(pl)));
+      root.appendChild(grid);
+    }
+    return;
+  }
+
+  /* ----- ONGLET 3 : RECHERCHE DEEZER ----- */
+  if (libTab === 'search') {
+    const box = document.createElement('div'); box.className = 'lib-search-box';
+    const inp = document.createElement('input');
+    inp.type = 'search'; inp.value = searchQuery; inp.placeholder = tr('Rechercher un titre, artiste ou playlist…');
+    inp.oninput = () => {
+      searchQuery = inp.value;
+      clearTimeout(searchDebounce);
+      if (!searchQuery.trim()) { searchResults = null; renderSearchResults(); return; }
+      searchDebounce = setTimeout(async () => {
+        const q = searchQuery.trim();
+        searchResults = await api.deezer.search(q).catch(() => ({ tracks: [], playlists: [] }));
+        if (libTab === 'search' && searchQuery.trim() === q) renderSearchResults();
+      }, 300);
+    };
+    box.appendChild(inp);
+    root.appendChild(box);
+
+    const resBox = document.createElement('div'); resBox.id = 'lib-search-results';
+    root.appendChild(resBox);
+    renderSearchResults();
+    setTimeout(() => inp.focus(), 40);
+  }
+}
+
+function renderSearchResults() {
+  const resBox = $('lib-search-results');
+  if (!resBox) return;
+  resBox.innerHTML = '';
+  if (!searchQuery.trim()) {
+    resBox.innerHTML = `<div class="lib-empty">Tape un artiste, un titre ou une playlist Deezer pour l'ajouter à la file d'attente ou l'écouter juste après.</div>`;
+    return;
+  }
+  if (!searchResults) {
+    resBox.innerHTML = `<div class="lib-empty">${tr('Chargement…')}</div>`;
+    return;
+  }
+  const { tracks = [], playlists = [] } = searchResults;
+  if (!tracks.length && !playlists.length) {
+    resBox.innerHTML = `<div class="lib-empty">${tr('Aucun résultat')}</div>`;
+    return;
+  }
+  if (tracks.length) {
+    const h = document.createElement('div'); h.className = 'lib-section-head'; h.textContent = tr('Titres');
+    resBox.appendChild(h);
+    tracks.forEach((item) => {
+      resBox.appendChild(makeTrackRow(item, {
+        isNow: track && track.key === item.key,
+        onPlay: () => playTrackDirect(item)
+      }));
+    });
+  }
+  if (playlists.length) {
+    const h = document.createElement('div'); h.className = 'lib-section-head sec-c2'; h.textContent = tr('Playlists');
+    resBox.appendChild(h);
+    const grid = document.createElement('div'); grid.className = 'pl-grid';
+    playlists.forEach((pl) => {
+      const card = makePlaylistCard(pl);
+      card.onclick = () => { libTab = 'playlists'; document.querySelectorAll('.lib-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === 'playlists')); openPlaylistDetail(pl); };
+      grid.appendChild(card);
+    });
+    resBox.appendChild(grid);
+  }
+}
+
 /* =================== CLIP OFFICIEL (Apple Music) + PHOTO ARTISTE (Deezer) =================== */
-// Aucun appel YouTube : le process principal interroge l'API iTunes (aperçu vidéo officiel du clip) et Deezer (photo de l'artiste).
-// Ordre de repli : clip officiel → photo artiste (travelling lent) → pochette floutée.
 let clipKey = '';
 const clipEl = $('bg-clip'), artistEl = $('bg-artist');
 clipEl.addEventListener('playing', () => { if (clipEl.getAttribute('src')) { body.classList.add('has-clip'); $('np-badge').textContent = tr('Clip officiel · Apple Music'); } });
@@ -395,6 +1265,7 @@ async function ensureClip() {
   const key = clipKey = track.key;
   const v = await api.visuals({ key, title: track.title, artist: track.artist, duration: track.dur });
   if (clipKey !== key || S.bgMode !== 'clip' || !v) return;
+  if (v.cover && !coverURL) setCover(v.cover);
   if (v.artist) {
     const im = new Image();
     im.crossOrigin = 'anonymous';
@@ -433,7 +1304,7 @@ async function loadLyrics(m) {
   const r = await api.lyrics({ title: m.title, artist: m.artist, album: m.album, duration: m.dur });
   if (!track || track.key !== key) return;
   if (r && r.synced) setLyrics(parseLRC(r.synced), true, '');
-  else if (r && r.plain) { // pas de synchro : on répartit les lignes sur la durée (pondérée par la longueur) pour un défilement approximatif
+  else if (r && r.plain) {
     const txt = r.plain.split(/\r?\n/).map((t) => t.trim()).filter(Boolean);
     const total = m.dur || 180000, w = txt.map((t) => t.length + 14), sum = w.reduce((a, b) => a + b, 0);
     let acc = total * .05;
@@ -447,7 +1318,7 @@ function setLyrics(lines, synced, status, approx = false) {
   $('lyrics-status').textContent = status;
   $('m-caption').textContent = '';
   const box = $('lyrics'); box.innerHTML = ''; lineEls = []; words = []; curIdx = -2;
-  lines.forEach((l, i) => {
+  lines.forEach((l) => {
     const d = document.createElement('div'); d.className = 'ln' + (l.text ? '' : ' mute');
     const ws = (l.text || '♪').split(/\s+/).map((w) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w; d.appendChild(s); return s; });
     box.appendChild(d); lineEls.push(d); words.push(ws);
@@ -493,9 +1364,9 @@ let analyser = null, freq = null, audioOK = false, sampleRate = 48000;
 async function initAudio() {
   try {
     let tracks = null;
-    if (/Linux/.test(navigator.userAgent)) { // Linux : on écoute la source "Monitor of ..." de PulseAudio / PipeWire
+    if (/Linux/.test(navigator.userAgent)) {
       try {
-        await (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); // débloque les libellés
+        await (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop());
         const dev = (await navigator.mediaDevices.enumerateDevices()).find((d) => d.kind === 'audioinput' && /monitor/i.test(d.label));
         if (dev) tracks = (await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: dev.deviceId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } })).getAudioTracks();
       } catch (e) { console.warn('monitor Linux indisponible', e); }
@@ -541,12 +1412,12 @@ function spectrum(n, t) {
       vals[i] = v > vals[i] ? v : vals[i] * .88 + v * .12;
     }
     let bs = 0; for (let k = 1; k < 8; k++) bs += freq[k]; bass = bass * .6 + (bs / 7 / 255) * .4;
-  } else { // animation simulée si pas de capture
+  } else {
     for (let i = 0; i < half; i++) vals[i] = playing ? (.25 + .2 * Math.sin(t * 2 + i * .35) + .15 * Math.sin(t * 3.3 + i * .9)) * (S.sens / 100) : 0;
     bass = playing ? .3 + .2 * Math.sin(t * 4) : 0;
   }
 }
-/* ----- palette (calculée une seule fois par changement de couleur : pas de color-mix par barre et par image) ----- */
+
 const TAU = Math.PI * 2, px = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
 let pal = { key: '', a: [255, 94, 168], b: [255, 179, 71], cols: [] };
 const toRGB = (c) => { px.clearRect(0, 0, 1, 1); px.fillStyle = '#000'; px.fillStyle = c; px.fillRect(0, 0, 1, 1); const d = px.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]]; };
@@ -572,27 +1443,23 @@ function draw(t) {
   const glow = S.glow / 100, gap = 22 + bass * 14, maxLen = R * 0.85, A = pal.a, B = pal.b;
   g.save(); g.translate(CX, CY);
   g.globalCompositeOperation = 'lighter';
-  // aura diffuse qui pulse avec les basses
   const ar = R * (2.2 + bass * 1);
   const grd = g.createRadialGradient(0, 0, R * .7, 0, 0, ar);
   grd.addColorStop(0, rgba(A, Math.min(.5, .26 * glow * (.6 + bass)))); grd.addColorStop(.55, rgba(B, .09 * glow)); grd.addColorStop(1, rgba(B, 0));
   g.fillStyle = grd; g.beginPath(); g.arc(0, 0, ar, 0, TAU); g.fill();
-  // anneau fin + anneau pointillé en contre-rotation
   g.lineWidth = 1.5; g.strokeStyle = rgba(A, .4); g.beginPath(); g.arc(0, 0, R + 10, 0, TAU); g.stroke();
   g.save(); g.rotate(-rot * 1.6); g.setLineDash([1.5, 13]); g.lineCap = 'round'; g.lineWidth = 3; g.strokeStyle = rgba(B, .55);
   g.beginPath(); g.arc(0, 0, R + gap + maxLen + 30, 0, TAU); g.stroke(); g.restore();
-  // blob de forme d'onde, lisse, collé à la pochette
   g.save(); g.rotate(-rot * .5);
   const bp = [];
   for (let i = 0; i < 64; i++) { const idx = Math.min(half - 1, Math.floor((i < 32 ? i : 63 - i) / 32 * half)); const a = i / 64 * TAU; const rr = R + 10 + Math.min(1.2, vals[idx]) * 16; bp.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
   g.beginPath(); g.moveTo((bp[63][0] + bp[0][0]) / 2, (bp[63][1] + bp[0][1]) / 2);
   for (let i = 0; i < 64; i++) { const p = bp[i], q = bp[(i + 1) % 64]; g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
   g.closePath(); g.fillStyle = rgba(A, .07 * glow + .02); g.fill(); g.lineWidth = 2; g.strokeStyle = rgba(B, .7); g.stroke(); g.restore();
-  // barres / courbe / points
   g.save(); g.rotate(rot); rot += 0.0008 + bass * 0.004; g.lineCap = 'round';
   const bw = Math.max(2, (TAU * (R + gap)) / n * .5), pts = [];
   for (let i = 0; i < n; i++) {
-    const idx = i < half ? i : n - 1 - i;                 // miroir gauche / droite
+    const idx = i < half ? i : n - 1 - i;
     const a = (i / n) * TAU - Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a);
     const v = Math.min(1.3, vals[idx]), len = 4 + v * maxLen, c = pal.cols[i];
     const x0 = ca * (R + gap), y0 = sa * (R + gap), x1 = ca * (R + gap + len), y1 = sa * (R + gap + len);
@@ -612,7 +1479,6 @@ function draw(t) {
     g.strokeStyle = gr; g.lineWidth = 3; g.stroke();
   }
   g.restore();
-  // particules qui s'échappent sur les pics
   for (const p of parts) {
     if (p.life <= 0) continue;
     p.life -= .014; p.r += p.v * (1 + bass * 3);
@@ -620,13 +1486,11 @@ function draw(t) {
     g.beginPath(); g.arc(Math.cos(p.a) * p.r, Math.sin(p.a) * p.r, p.s, 0, TAU); g.fill();
   }
   g.restore();
-  // pulsation de la pochette et du halo
   const sc = 1 + bass * 0.06 * (S.sens / 100);
   $('cover-wrap').style.transform = `translate(-50%,-50%) scale(${sc})`;
   $('halo').style.opacity = Math.min(1, (.25 + bass * .8) * glow);
 }
 
-/* ----- mode paroles : spectre discret en bas d'écran ----- */
 /* ----- mode vinyle : pulsation néon sous la platine et bras vibrant ----- */
 function drawVinylFx(t) {
   g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
@@ -647,12 +1511,13 @@ function drawVinylFx(t) {
   }
   $('halo').style.opacity = Math.min(1, (.35 + bass * .85) * glow);
   const vArm = $('vinyl-arm');
-  if (vArm && playing) {
-    const jitter = (Math.sin(t * 0.05) * bass * 1.5).toFixed(2);
-    vArm.style.transform = `rotate(calc(var(--arm-deg, 26deg) + ${jitter}deg))`;
+  if (vArm) {
+    const jitter = playing ? (Math.sin(t * 0.012) * bass * 1.4).toFixed(2) : '0';
+    vArm.style.setProperty('--arm-jitter', `${jitter}deg`);
   }
 }
 
+/* ----- mode paroles : spectre discret en bas d'écran ----- */
 function drawLyricsFx(t) {
   g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
   if (!audioOK && !playing) return;
@@ -661,7 +1526,7 @@ function drawLyricsFx(t) {
   g.globalCompositeOperation = 'lighter';
   const bw = W / n;
   for (let i = 0; i < n; i++) {
-    const idx = Math.min(half - 1, Math.floor(Math.abs(i - (n - 1) / 2)));   // graves au centre
+    const idx = Math.min(half - 1, Math.floor(Math.abs(i - (n - 1) / 2)));
     const h = 3 + Math.min(1.3, vals[idx]) * H * .13, c = pal.cols[i];
     g.fillStyle = rgba(c, .16 + .3 * glow); g.fillRect(i * bw + bw * .2, H - h, bw * .6, h);
     g.fillStyle = rgba(c, .5 * glow + .1); g.fillRect(i * bw + bw * .2, H - h, bw * .6, 2);
@@ -676,7 +1541,9 @@ function frame(t) {
   requestAnimationFrame(frame);
   if (document.hidden || body.classList.contains('no-media')) return;
   if (t - last < 1000 / S.fps - 1) return; last = t;
-  if (S.mode === 'visualizer') draw(t); else if (S.mode === 'lyrics') drawLyricsFx(t); else if (S.mode === 'vinyl') drawVinylFx(t);
+  if (S.mode === 'visualizer') draw(t);
+  else if (S.mode === 'lyrics') drawLyricsFx(t);
+  else if (S.mode === 'vinyl') drawVinylFx(t);
   updateLyrics();
   if (track && track.dur) {
     const p = Math.min(track.dur, Math.max(0, pos() - S.offset));
@@ -692,8 +1559,50 @@ function tickClock() {
 }
 setInterval(tickClock, 1000);
 
+/* =================== COMMANDES DE LECTURE UNIFIÉES =================== */
+function sendTransport(cmd) {
+  if (cmd === 'next') {
+    if (priorityQueue.length > 0 || userQueue.length > 0 || activeSource === 'preview' || (activeSource === 'deezer' && getUpcoming().length > 0)) {
+      playFromUpcoming(0);
+      return;
+    }
+    if (activeSource === 'deezer') { api.deezer.cmd('next'); return; }
+    api.cmd('next');
+    return;
+  }
+  if (cmd === 'prev') {
+    if (activeSource === 'preview') {
+      if (previewAudio.currentTime > 3) { previewAudio.currentTime = 0; return; }
+      if (prevStack.length) { playFromPrevious(0); return; }
+    }
+    if (activeSource === 'deezer') {
+      if (prevStack.length) { playFromPrevious(0); return; }
+      api.deezer.cmd('prev');
+      return;
+    }
+    api.cmd('prev');
+    return;
+  }
+  if (cmd === 'toggle') {
+    if (activeSource === 'preview') {
+      if (previewAudio.paused) previewAudio.play().catch(() => {});
+      else previewAudio.pause();
+      return;
+    }
+    if (activeSource === 'deezer') { api.deezer.cmd('toggle'); return; }
+    api.cmd('toggle');
+    return;
+  }
+  if (cmd.startsWith('seek:')) {
+    const ms = +cmd.slice(5);
+    if (activeSource === 'preview') { previewAudio.currentTime = ms / 1000; return; }
+    if (activeSource === 'deezer') { api.deezer.cmd(cmd); return; }
+    api.cmd(cmd);
+  }
+}
+
 /* =================== INTERACTIONS =================== */
-const toggleSettings = () => body.classList.toggle('settings-open');
+const toggleSettings = () => { body.classList.toggle('settings-open'); if (body.classList.contains('settings-open')) closeLibrary(); };
 const toggleMode = () => {
   const modes = ['visualizer', 'lyrics', 'vinyl'];
   const nextIdx = (modes.indexOf(S.mode) + 1) % modes.length;
@@ -702,26 +1611,76 @@ const toggleMode = () => {
   buildSettings();
   curIdx = -2;
 };
-$('b-prev').onclick = () => api.cmd('prev');
-$('b-next').onclick = () => api.cmd('next');
-$('b-play').onclick = () => api.cmd('toggle');
+
+$('b-prev').onclick = () => sendTransport('prev');
+$('b-next').onclick = () => sendTransport('next');
+$('b-play').onclick = () => sendTransport('toggle');
+$('b-lib').onclick = () => toggleLibrary();
 $('b-mode').onclick = toggleMode;
 $('b-fs').onclick = () => api.fullscreen();
 $('b-set').onclick = toggleSettings;
-$('bar').onclick = (e) => { if (!track) return; const r = $('bar').getBoundingClientRect(); api.cmd('seek:' + Math.round((e.clientX - r.left) / r.width * track.dur)); };
-addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
-  if (e.key === 'F11') { e.preventDefault(); api.fullscreen(); }
-  else if (e.key.toLowerCase() === 'm') toggleMode();
-  else if (e.key.toLowerCase() === 's') toggleSettings();
-  else if (e.key === ' ') { e.preventDefault(); api.cmd('toggle'); }
-  else if (e.key === 'ArrowRight') api.cmd('next');
-  else if (e.key === 'ArrowLeft') api.cmd('prev');
-});
-let idleT;
-function wake() { body.classList.remove('idle'); clearTimeout(idleT); if (S.autoHide) idleT = setTimeout(() => { if (!body.classList.contains('settings-open')) body.classList.add('idle'); }, 3000); }
-addEventListener('mousemove', wake); addEventListener('mousedown', wake);
+$('v-open-lib').onclick = () => openLibrary('queue');
+$('lib-close').onclick = closeLibrary;
 
+document.querySelectorAll('.lib-tab').forEach((btn) => {
+  btn.onclick = () => setLibTab(btn.dataset.tab);
+});
+
+$('lib-id-submit').onclick = async () => {
+  const val = $('lib-id-input').value.trim();
+  if (!val) return;
+  const res = await api.deezer.connectId(val);
+  if (res && res.ok) {
+    deezerStatus = res.status;
+    $('lib-id-bar').classList.add('hidden');
+    $('lib-id-input').value = '';
+    try { localStorage.setItem('mv-dz-public-id', deezerStatus.user.id); } catch {}
+    renderLibHeader();
+    showToast(`🎵 Profil Deezer chargé : ${deezerStatus.user.name}`);
+    setLibTab('playlists');
+    await loadPlaylistsView(true);
+  } else {
+    showToast((res && res.error) || 'Profil Deezer introuvable');
+  }
+};
+$('lib-id-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('lib-id-submit').click(); });
+
+$('bar').onclick = (e) => {
+  if (!track || !track.dur) return;
+  const r = $('bar').getBoundingClientRect();
+  sendTransport('seek:' + Math.round((e.clientX - r.left) / r.width * track.dur));
+};
+
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') {
+    if (e.key === 'Escape') { e.target.blur(); closeLibrary(); }
+    return;
+  }
+  if (e.key === 'Escape') { closeLibrary(); body.classList.remove('settings-open'); }
+  else if (e.key === 'F11') { e.preventDefault(); api.fullscreen(); }
+  else if (e.key.toLowerCase() === 'm') toggleMode();
+  else if (e.key.toLowerCase() === 'q') toggleLibrary('queue');
+  else if (e.key.toLowerCase() === 'p') toggleLibrary('playlists');
+  else if (e.key.toLowerCase() === 's') toggleSettings();
+  else if (e.key === ' ') { e.preventDefault(); sendTransport('toggle'); }
+  else if (e.key === 'ArrowRight') sendTransport('next');
+  else if (e.key === 'ArrowLeft') sendTransport('prev');
+});
+
+let idleT;
+function wake() {
+  body.classList.remove('idle');
+  clearTimeout(idleT);
+  if (S.autoHide) {
+    idleT = setTimeout(() => {
+      if (!body.classList.contains('settings-open') && !body.classList.contains('library-open')) {
+        body.classList.add('idle');
+      }
+    }, 3000);
+  }
+}
+addEventListener('mousemove', wake);
+addEventListener('mousedown', wake);
 
 /* =================== ASSISTANT DE DÉMARRAGE =================== */
 function openWizard() { body.classList.add('wizard-open'); wizStep(1); }
@@ -769,19 +1728,41 @@ function wizStep(n) {
     ask.append(c, document.createTextNode(tr('Ne plus me demander au démarrage')));
   }
 }
+
 /* =================== TEXTURE (grain de film, statique = gratuit pour le GPU) =================== */
 (() => {
   const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d'), d = x.createImageData(160, 160);
   for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
   x.putImageData(d, 0, 0); $('bg-grain').style.backgroundImage = `url(${c.toDataURL()})`;
 })();
+
 /* =================== DÉMARRAGE =================== */
 try {
-  const savedHist = JSON.parse(localStorage.getItem('mv-history') || '[]');
-  if (Array.isArray(savedHist) && savedHist.length) history = savedHist;
-} catch (e) {}
+  const savedPrev = JSON.parse(localStorage.getItem('mv-prev-stack') || localStorage.getItem('mv-history') || '[]');
+  if (Array.isArray(savedPrev) && savedPrev.length) prevStack = savedPrev;
+  const savedPrio = JSON.parse(localStorage.getItem('mv-priority-q') || '[]');
+  if (Array.isArray(savedPrio)) priorityQueue = savedPrio;
+  const savedUser = JSON.parse(localStorage.getItem('mv-user-q') || '[]');
+  if (Array.isArray(savedUser)) userQueue = savedUser;
+} catch {}
+
 body.classList.add('no-media');
-applyStatic(); buildSettings(); applySettings(); wake();
+applyStatic(); buildSettings(); applySettings(); updateQueueBadges(); wake();
 if (S.askAtStart) openWizard();
 initAudio();
+
+// Récupère l'état Deezer (auto-reconnexion session persistante ou ID public sauvegardé)
+(async () => {
+  deezerStatus = await api.deezer.status().catch(() => deezerStatus);
+  if (!deezerStatus.connected) {
+    const savedId = localStorage.getItem('mv-dz-public-id');
+    if (savedId) {
+      const res = await api.deezer.connectId(savedId).catch(() => null);
+      if (res && res.ok) deezerStatus = res.status;
+    }
+  }
+  renderLibHeader();
+  updateSourceTag();
+})();
+
 requestAnimationFrame(frame);
