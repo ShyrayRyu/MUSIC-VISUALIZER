@@ -1,7 +1,8 @@
 const { app, BrowserWindow, ipcMain, desktopCapturer, session, dialog } = require('electron');
 const path = require('path');
+const createDeezerService = require('./deezer-service');
 
-let win, media;
+let win, media, deezer;
 
 // Linux : l'AppArmor d'Ubuntu 24.04+ bloque le sandbox Chromium d'Electron installé via npm.
 // L'appli ne charge que des fichiers locaux, on le désactive donc sur Linux.
@@ -116,6 +117,34 @@ ipcMain.handle('pickFile', async () => {
   return r.canceled ? null : r.filePaths[0];
 });
 
+// ---------- Playlists & contrôle Deezer / lecteur connecté ----------
+function initDeezer() {
+  deezer = createDeezerService({
+    onStatus: (st) => { if (win && !win.isDestroyed()) win.webContents.send('deezer-status', st); },
+    onEngineState: (st) => { if (win && !win.isDestroyed()) win.webContents.send('deezer-engine', st); }
+  });
+  deezer.init().catch(() => {});
+}
+
+ipcMain.handle('deezer:status', () => (deezer ? deezer.getStatus() : { connected: false, mode: 'guest', user: null, hasEngine: false }));
+ipcMain.handle('deezer:connect', () => (deezer ? deezer.connectAccount() : null));
+ipcMain.handle('deezer:connectId', (_e, input) => (deezer ? deezer.connectPublicId(input) : { ok: false }));
+ipcMain.handle('deezer:disconnect', () => (deezer ? deezer.disconnect() : null));
+ipcMain.handle('deezer:showWindow', () => (deezer ? deezer.showWindow() : null));
+ipcMain.handle('deezer:playlists', async () => {
+  const dz = deezer ? await deezer.getPlaylists() : { userPlaylists: [], featuredPlaylists: [] };
+  const mprisPlaylists = (media && typeof media.getPlaylists === 'function') ? await media.getPlaylists().catch(() => []) : [];
+  return { ...dz, mprisPlaylists };
+});
+ipcMain.handle('deezer:playlistTracks', (_e, id) => (deezer ? deezer.getPlaylistTracks(id) : { playlist: null, tracks: [] }));
+ipcMain.handle('deezer:search', (_e, q) => (deezer ? deezer.search(q) : { tracks: [], playlists: [] }));
+ipcMain.handle('deezer:hydrateQueue', (_e, info) => (deezer ? deezer.hydrateQueue(info) : []));
+ipcMain.handle('deezer:trackPreview', (_e, q) => (deezer ? deezer.getTrackPreview(q.id, q.title, q.artist) : null));
+ipcMain.handle('deezer:playTrack', (_e, q) => (deezer ? deezer.enginePlayTrack(q) : { ok: false }));
+ipcMain.handle('deezer:queueAction', (_e, { action, track }) => (deezer ? deezer.engineQueueAction(action, track) : { ok: false }));
+ipcMain.handle('deezer:cmd', (_e, c) => (deezer ? deezer.engineCommand(c) : false));
+ipcMain.handle('mpris:activatePlaylist', (_e, id) => (media && typeof media.activatePlaylist === 'function' ? media.activatePlaylist(id) : false));
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1400, height: 800, backgroundColor: '#000', autoHideMenuBar: true, title: 'Music Visualizer',
@@ -138,6 +167,7 @@ app.whenReady().then(() => {
   });
   createWindow();
   startMedia();
+  initDeezer();
 });
 
-app.on('window-all-closed', () => { if (media) media.stop(); app.quit(); });
+app.on('window-all-closed', () => { if (media) media.stop(); if (deezer) deezer.stop(); app.quit(); });
