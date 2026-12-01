@@ -7,16 +7,18 @@ const CHROME_UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, li
 const API_UA = { 'User-Agent': 'MusicVisualizer/2.0 (local app)' };
 
 const norm = (s = '') => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const dzCover = (md5, type = 'cover', size = 500) =>
-  md5 ? `https://cdn-images.dzcdn.net/images/${type}/${md5}/${size}x${size}-000000-80-0-0.jpg` : '';
+const dzCover = (md5, type = 'cover', size = 1920) =>
+  md5 ? `https://cdn-images.dzcdn.net/images/${type}/${md5}/${size}x${size}-000000-100-0-0.jpg` : '';
+const upgradeDzUrl = (url = '', size = 1920) =>
+  url ? url.replace(/\/\d+x\d+-\d+-\d+-\d+-\d+\.jpg$/i, `/${size}x${size}-000000-100-0-0.jpg`) : '';
 
 function normalizeApiTrack(t, fallbackAlbum) {
   if (!t || !t.title) return null;
   const artist = (t.artist && t.artist.name) || '';
   const album = (t.album && t.album.title) || (fallbackAlbum && fallbackAlbum.title) || '';
-  const cover = (t.album && (t.album.cover_xl || t.album.cover_big || t.album.cover_medium))
+  const rawCover = (t.album && (t.album.cover_xl || t.album.cover_big || t.album.cover_medium))
     || (fallbackAlbum && (fallbackAlbum.cover_xl || fallbackAlbum.cover_big || fallbackAlbum.cover_medium))
-    || dzCover(t.md5_image, 'cover', 500) || '';
+    || dzCover(t.md5_image, 'cover', 1920) || '';
   return {
     key: `${t.title}|${artist}`,
     id: String(t.id || ''),
@@ -24,7 +26,7 @@ function normalizeApiTrack(t, fallbackAlbum) {
     artist,
     album,
     dur: (t.duration || 0) * 1000,
-    cover,
+    cover: upgradeDzUrl(rawCover, 1920),
     preview: t.preview || '',
     source: 'deezer'
   };
@@ -42,7 +44,7 @@ function normalizeGwSong(s) {
     artist,
     album: s.ALB_TITLE || '',
     dur: (parseInt(s.DURATION, 10) || 0) * 1000,
-    cover: dzCover(s.ALB_PICTURE, 'cover', 500),
+    cover: dzCover(s.ALB_PICTURE, 'cover', 1920),
     preview,
     source: 'deezer'
   };
@@ -397,7 +399,7 @@ module.exports = function createDeezerService({ onStatus, onEngineState }) {
             id: String(p.PLAYLIST_ID),
             title: isLoved ? 'Coups de cœur' : (p.TITLE || 'Playlist'),
             nbTracks: Number(p.NB_SONG || 0),
-            picture: dzCover(p.PLAYLIST_PICTURE, p.PICTURE_TYPE || 'playlist', 500),
+            picture: dzCover(p.PLAYLIST_PICTURE, p.PICTURE_TYPE || 'playlist', 1000),
             creator: p.PARENT_USERNAME || state.user.name,
             isPrivate: Number(p.STATUS) === 1,
             isLoved,
@@ -426,7 +428,7 @@ module.exports = function createDeezerService({ onStatus, onEngineState }) {
           id: String(p.id),
           title: p.title,
           nbTracks: p.nb_tracks || 0,
-          picture: p.picture_big || p.picture_medium || p.picture || '',
+          picture: upgradeDzUrl(p.picture_xl || p.picture_big || p.picture_medium || p.picture || '', 1000),
           creator: (p.creator && p.creator.name) || '',
           isPrivate: !p.public,
           isLoved: !!p.is_loved_track,
@@ -442,7 +444,7 @@ module.exports = function createDeezerService({ onStatus, onEngineState }) {
           id: String(p.id),
           title: p.title,
           nbTracks: p.nb_tracks || 0,
-          picture: p.picture_big || p.picture_medium || p.picture || '',
+          picture: upgradeDzUrl(p.picture_xl || p.picture_big || p.picture_medium || p.picture || '', 1000),
           creator: (p.creator && p.creator.name) || state.user.name,
           isPrivate: false,
           isLoved: !!p.is_loved_track,
@@ -457,7 +459,7 @@ module.exports = function createDeezerService({ onStatus, onEngineState }) {
       id: String(p.id),
       title: p.title,
       nbTracks: p.nb_tracks || 0,
-      picture: p.picture_big || p.picture_medium || p.picture || '',
+      picture: upgradeDzUrl(p.picture_xl || p.picture_big || p.picture_medium || p.picture || '', 1000),
       creator: (p.user && p.user.name) || 'Deezer',
       isPrivate: false,
       isLoved: false,
@@ -483,7 +485,7 @@ module.exports = function createDeezerService({ onStatus, onEngineState }) {
           playlist: meta ? {
             id: String(meta.PLAYLIST_ID || pid),
             title: meta.TITLE || 'Playlist',
-            picture: dzCover(meta.PLAYLIST_PICTURE, meta.PICTURE_TYPE || 'playlist', 500),
+            picture: dzCover(meta.PLAYLIST_PICTURE, meta.PICTURE_TYPE || 'playlist', 1000),
             nbTracks: Number(meta.NB_SONG || songs.length),
             creator: meta.PARENT_USERNAME || ''
           } : null,
@@ -503,7 +505,7 @@ module.exports = function createDeezerService({ onStatus, onEngineState }) {
       playlist: pl && pl.id ? {
         id: String(pl.id),
         title: pl.title,
-        picture: pl.picture_big || pl.picture_medium || '',
+        picture: upgradeDzUrl(pl.picture_xl || pl.picture_big || pl.picture_medium || '', 1000),
         nbTracks: pl.nb_tracks || list.length,
         creator: (pl.creator && pl.creator.name) || ''
       } : null,
@@ -528,7 +530,7 @@ module.exports = function createDeezerService({ onStatus, onEngineState }) {
         id: String(p.id),
         title: p.title,
         nbTracks: p.nb_tracks || 0,
-        picture: p.picture_big || p.picture_medium || p.picture || '',
+        picture: upgradeDzUrl(p.picture_xl || p.picture_big || p.picture_medium || p.picture || '', 1000),
         creator: (p.user && p.user.name) || '',
         isPrivate: false,
         isLoved: false,
