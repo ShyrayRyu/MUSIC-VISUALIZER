@@ -292,7 +292,8 @@ function applyTrackUI(t, { resetCover = true } = {}) {
   if ($('v-title')) $('v-title').textContent = track.title;
   if ($('v-artist')) $('v-artist').textContent = track.artist;
   hasBgPhoto = false;
-  if (track.cover) setCover(track.cover);
+  coverIsHD = false;
+  if (track.cover) setCover(track.cover, /^https?:/.test(track.cover));
   else if (resetCover) { coverURL = ''; setCover(''); }
 
   updateSourceTag();
@@ -302,7 +303,7 @@ function applyTrackUI(t, { resetCover = true } = {}) {
   updateQueueBadges();
   if (body.classList.contains('library-open') && libTab === 'queue') renderLibContent();
   loadLyrics(track);
-  if (S.bgMode === 'clip') ensureClip();
+  ensureClip();
 }
 
 async function ensureUpcomingHydrated(t) {
@@ -335,7 +336,7 @@ api.onMedia((m) => {
     return;
   }
   if (m.type === 'cover') {
-    if (track && m.key === track.key) setCover('data:image/png;base64,' + m.data);
+    if (track && m.key === track.key && !coverIsHD) setCover('data:image/png;base64,' + m.data, false);
     return;
   }
   if (!m.active || !m.title) {
@@ -716,7 +717,10 @@ function applyColors() {
   if (typeof pal !== 'undefined') pal.key = '';
 }
 
-function setCover(url) {
+let coverIsHD = false;
+function setCover(url, isHD = false) {
+  if (!isHD && coverIsHD && url) return;
+  if (isHD && url) coverIsHD = true;
   coverURL = url;
   $('cover').src = url || ''; $('c-cover').src = url || ''; $('np-cover').src = url || '';
   if ($('v-sleeve-img')) $('v-sleeve-img').src = url || '';
@@ -731,10 +735,12 @@ function setCover(url) {
       const c = document.createElement('canvas'); c.width = c.height = 36;
       const x = c.getContext('2d'); x.drawImage(img, 0, 0, 36, 36);
       extractCoverColors(x.getImageData(0, 0, 36, 36).data);
-      const t = document.createElement('canvas'); t.width = t.height = 160;
-      t.getContext('2d').drawImage(img, 0, 0, 160, 160);
-      const thumb = t.toDataURL('image/jpeg', .82);
-      if (track && !/^https?:/.test(url)) track.cover = thumb;
+      if (track && !/^https?:/.test(url)) {
+        const sz = Math.min(512, Math.max(img.naturalWidth || 512, 320));
+        const t = document.createElement('canvas'); t.width = t.height = sz;
+        t.getContext('2d').drawImage(img, 0, 0, sz, sz);
+        track.cover = t.toDataURL('image/jpeg', .92);
+      }
       renderQueue();
       renderVinylPeeks();
       persistStacks();
@@ -766,10 +772,14 @@ function renderQueue() {
 }
 
 /* ----- Mode Vinyle : 2 pochettes précédentes (gauche) & 2 suivantes (droite) qui dépassent ----- */
+let lastPeeksSig = '';
 function makePeekCard(item, posClass, badgeText, isPriority, onClick) {
-  const card = document.createElement('div');
-  card.className = `peek-card ${posClass}` + (item.cover ? '' : ' no-img');
-  card.title = `${item.title} — ${item.artist}`;
+  const slot = document.createElement('div');
+  slot.className = `peek-slot ${posClass}`;
+  slot.title = `${item.title} — ${item.artist}`;
+
+  const visual = document.createElement('div');
+  visual.className = 'peek-visual' + (item.cover ? '' : ' no-img');
 
   const img = document.createElement('img');
   if (item.cover) img.src = item.cover;
@@ -793,18 +803,31 @@ function makePeekCard(item, posClass, badgeText, isPriority, onClick) {
   meta.append(ti, ar);
 
   ov.append(pill, playIco, meta);
-  card.append(img, ov);
-  card.onclick = onClick;
-  return card;
+  visual.append(img, ov);
+  slot.appendChild(visual);
+  slot.onclick = onClick;
+  return slot;
 }
 
 function renderVinylPeeks() {
   const left = $('vinyl-prev-stack'), right = $('vinyl-next-stack');
   if (!left || !right) return;
+
+  const up = getUpcoming();
+  const sig = [
+    S.lang,
+    prevStack[1] ? `${prevStack[1].key}|${prevStack[1].cover || ''}` : '',
+    prevStack[0] ? `${prevStack[0].key}|${prevStack[0].cover || ''}` : '',
+    up[0] ? `${up[0].key}|${up[0].cover || ''}|${up[0]._bucket}` : '',
+    up[1] ? `${up[1].key}|${up[1].cover || ''}|${up[1]._bucket}` : ''
+  ].join('##');
+  if (sig === lastPeeksSig) return;
+  lastPeeksSig = sig;
+
   left.innerHTML = '';
   right.innerHTML = '';
 
-  // Gauche : les 2 précédents (prevStack[1] qui dépasse du bord gauche, prevStack[0] juste devant)
+  // Gauche : les 2 précédents (prevStack[1] en bas-gauche qui dépasse, prevStack[0] en haut-gauche)
   if (prevStack[1]) {
     left.appendChild(makePeekCard(prevStack[1], 'peek-outer', `${tr('Précédent')} -2`, false, () => playFromPrevious(1)));
   }
@@ -812,8 +835,7 @@ function renderVinylPeeks() {
     left.appendChild(makePeekCard(prevStack[0], 'peek-inner', `${tr('Précédent')} -1`, false, () => playFromPrevious(0)));
   }
 
-  // Droite : les 2 suivants de la file d'attente (up[1] qui dépasse du bord droit, up[0] juste devant)
-  const up = getUpcoming();
+  // Droite : les 2 suivants de la file d'attente (up[1] en bas-droite qui dépasse, up[0] en haut-droite)
   if (up[1]) {
     const isPrio = up[1]._bucket === 'priority';
     const label = isPrio ? `⚡ ${tr('Juste après')}` : `${tr('Suivant')} +2`;
@@ -1264,20 +1286,36 @@ async function ensureClip() {
   stopClip();
   const key = clipKey = track.key;
   const v = await api.visuals({ key, title: track.title, artist: track.artist, duration: track.dur });
-  if (clipKey !== key || S.bgMode !== 'clip' || !v) return;
-  if (v.cover && !coverURL) setCover(v.cover);
-  if (v.artist) {
+  if (clipKey !== key || !v) return;
+  // Toujours passer la pochette en qualité master HD (Apple Music 2000px ou Deezer 1920px qualité 100)
+  if (v.cover) setCover(v.cover, true);
+  if (S.bgMode !== 'clip') { clipKey = ''; return; }
+
+  const setBgPhoto = (url, fallback) => {
+    if (!url) return;
     const im = new Image();
-    im.crossOrigin = 'anonymous';
     im.onload = () => {
       if (clipKey === key) {
-        artistEl.style.backgroundImage = `url(${v.artist})`;
+        artistEl.style.backgroundImage = `url(${url})`;
         body.classList.add('has-artist');
-        extractBgColors(im);
       }
     };
-    im.src = v.artist;
+    im.onerror = () => {
+      if (fallback && fallback !== url && clipKey === key) setBgPhoto(fallback, '');
+    };
+    im.src = url;
+  };
+  if (v.artist) setBgPhoto(v.artist, v.artistFallback || '');
+
+  // Extraction des néons de la photo de fond via une URL compatible CORS
+  const sampleUrl = v.artistSample || v.artistFallback || '';
+  if (sampleUrl) {
+    const sim = new Image();
+    sim.crossOrigin = 'anonymous';
+    sim.onload = () => { if (clipKey === key) extractBgColors(sim); };
+    sim.src = sampleUrl;
   }
+
   if (v.clip) { clipEl.src = v.clip; clipEl.play().catch(() => {}); }
 }
 setInterval(() => {
@@ -1738,12 +1776,13 @@ function wizStep(n) {
 
 /* =================== DÉMARRAGE =================== */
 try {
+  const upgradeSaved = (arr) => arr.map((t) => (t && t.cover ? { ...t, cover: t.cover.replace(/\/\d+x\d+-\d+-\d+-\d+-\d+\.jpg$/i, '/1920x1920-000000-100-0-0.jpg') } : t));
   const savedPrev = JSON.parse(localStorage.getItem('mv-prev-stack') || localStorage.getItem('mv-history') || '[]');
-  if (Array.isArray(savedPrev) && savedPrev.length) prevStack = savedPrev;
+  if (Array.isArray(savedPrev) && savedPrev.length) prevStack = upgradeSaved(savedPrev);
   const savedPrio = JSON.parse(localStorage.getItem('mv-priority-q') || '[]');
-  if (Array.isArray(savedPrio)) priorityQueue = savedPrio;
+  if (Array.isArray(savedPrio)) priorityQueue = upgradeSaved(savedPrio);
   const savedUser = JSON.parse(localStorage.getItem('mv-user-q') || '[]');
-  if (Array.isArray(savedUser)) userQueue = savedUser;
+  if (Array.isArray(savedUser)) userQueue = upgradeSaved(savedUser);
 } catch {}
 
 body.classList.add('no-media');
