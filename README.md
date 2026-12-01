@@ -12,7 +12,8 @@ Application **Windows 10/11 et Linux (Ubuntu)** qui affiche la musique en cours 
 - **Visualiseur circulaire** réactif au son autour de la pochette ronde
 - Couleurs automatiques tirées de la pochette, halo lumineux, horloge, fond : **clip officiel (Apple Music)** / **photo artiste HD (Deezer)** / pochette floutée / aurore / fichier perso
 - Pochettes des derniers morceaux sur le côté, barre de contrôle (précédent / pause / suivant / seek)
-- **Trois modes** : visualiseur circulaire « Aura », paroles synchronisées + clip, ou **platine vinyle 33 tours avec file d'attente latérale** (rail gauche : précédents / rail droit : à suivre)
+- **Trois modes** : visualiseur circulaire « Aura », paroles synchronisées + clip, ou **platine vinyle 33 tours avec pochettes qui dépassent sur les côtés** (2 précédents à gauche, 2 suivants à droite, cliquables pour lancer directement le titre et mettre à jour la file d'attente)
+- **Playlists & file d'attente intégrées** (touche `Q` / `P`) : accès à toutes tes playlists **Deezer** (connexion compte ou ID profil) et au lecteur connecté, recherche Deezer, actions **Écouter juste après** et **Ajouter à la file d'attente**
 - **Éclairage néon synchronisé** : halos et néons alimentés conjointement par les couleurs de la pochette ET de la photo en fond avec pulsation dynamique aux basses
 - **Français / Anglais** au choix, assistant de démarrage et réglages complets (tout s'active / se désactive)
 
@@ -40,7 +41,9 @@ Ou double-clique sur `Lancer.bat` (Windows) / lance `./Lancer.sh` (Linux) : les 
 
 | Touche | Action |
 |---|---|
-| `M` | Changer de mode (visualiseur / paroles) |
+| `M` | Changer de mode (visualiseur / paroles / vinyle) |
+| `Q` | Ouvrir / fermer la file d'attente |
+| `P` | Ouvrir les playlists (Deezer / lecteur connecté) |
 | `S` | Ouvrir / fermer les réglages |
 | `F11` | Plein écran (mode « fond d'écran ») |
 | `Espace` | Lecture / pause |
@@ -73,7 +76,8 @@ Ou double-clique sur `Lancer.bat` (Windows) / lance `./Lancer.sh` (Linux) : les 
 - **Sound-reactive circular visualizer** around a round album cover
 - Auto colors from the cover, glowing halo, clock, background: **official clip (Apple Music)** / **HD artist photo (Deezer)** / blurred cover / aurora / custom file
 - Side covers of recent tracks, control bar (previous / pause / next / seek)
-- **Three modes**: "Aura" circular visualizer, synced lyrics + clip, or **realistic 33 RPM vinyl turntable with lateral queue rails** (left: previous / right: upcoming)
+- **Three modes**: "Aura" circular visualizer, synced lyrics + clip, or **realistic 33 RPM vinyl turntable with peeking edge album covers** (2 previous on the left, 2 upcoming on the right — click any cover to play it immediately and update both queues)
+- **Built-in Playlists & Queue drawer** (`Q` / `P`): browse all your **Deezer** playlists (account sign-in or profile ID) and connected player playlists, search tracks, and use **Play next** or **Add to queue**
 - **Dual-neon lighting**: halos and neon accents powered jointly by the colors of the album cover AND background photo, with bass-reactive pulse
 - **French / English**, startup wizard and full settings (every feature can be toggled)
 
@@ -101,7 +105,9 @@ Or double-click `Lancer.bat` (Windows) / run `./Lancer.sh` (Linux): dependencies
 
 | Key | Action |
 |---|---|
-| `M` | Switch mode (visualizer / lyrics) |
+| `M` | Switch mode (visualizer / lyrics / vinyl) |
+| `Q` | Toggle queue drawer |
+| `P` | Open playlists (Deezer / connected player) |
 | `S` | Toggle settings |
 | `F11` | Fullscreen ("wallpaper" mode) |
 | `Space` | Play / pause |
