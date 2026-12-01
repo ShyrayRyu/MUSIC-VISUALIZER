@@ -202,9 +202,26 @@ module.exports = function createDeezerService({ onStatus, onEngineState }) {
     }, 700);
   }
 
+  async function waitForDzPlayer(w, timeoutMs = 8000) {
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+      if (!w || w.isDestroyed()) return false;
+      try {
+        const ready = await w.webContents.executeJavaScript(
+          'Boolean(window.dzPlayer && (typeof window.dzPlayer.play === "function" || window.dzPlayer.control))',
+          true
+        );
+        if (ready) return true;
+      } catch {}
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    return false;
+  }
+
   async function ensureEngine(show = false) {
     if (engineWin && !engineWin.isDestroyed()) {
       if (show) { engineWin.show(); engineWin.focus(); }
+      await waitForDzPlayer(engineWin, 5000);
       return engineWin;
     }
     engineWin = new BrowserWindow({
@@ -234,6 +251,7 @@ module.exports = function createDeezerService({ onStatus, onEngineState }) {
     });
     state.hasEngine = true;
     await engineWin.loadURL('https://www.deezer.com/fr/');
+    await waitForDzPlayer(engineWin, 8000);
     startEnginePolling();
     emitStatus();
     return engineWin;
@@ -616,16 +634,28 @@ module.exports = function createDeezerService({ onStatus, onEngineState }) {
 
     const pid = String(playlistId || '');
     const idx = Number.isFinite(index) ? index : 0;
+    const token = state.checkForm || '';
 
     return execInEngine(`(async () => {
       const p = window.dzPlayer;
       if (!p) return { ok: false, reason: 'no-dzplayer' };
+      const fetchSong = async (sngId) => {
+        const tok = (window.__DZR_APP_STATE__ && window.__DZR_APP_STATE__.checkForm) || ${JSON.stringify(token)};
+        const r = await fetch('/ajax/gw-light.php?method=song.getListData&input=3&api_version=1.0&api_token=' + encodeURIComponent(tok), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sng_ids: [String(sngId)] })
+        });
+        const j = await r.json();
+        return (j && j.results && j.results.data) || [];
+      };
       try {
         // 1. Si le titre est déjà dans la file Deezer active, sauter directement dessus
         const list = typeof p.getTrackList === 'function' ? (p.getTrackList() || []) : [];
         const existingIdx = ${JSON.stringify(trackId)} ? list.findIndex((s) => String(s.SNG_ID) === ${JSON.stringify(trackId)}) : -1;
         if (existingIdx >= 0 && p.control && typeof p.control.playTrackAtIndex === 'function') {
           p.control.playTrackAtIndex(existingIdx);
+          if (typeof p.control.play === 'function') p.control.play();
           return { ok: true, via: 'index' };
         }
         // 2. Lecture de playlist complète si playlistId fourni
@@ -633,11 +663,32 @@ module.exports = function createDeezerService({ onStatus, onEngineState }) {
           p.play({ type: 'playlist', id: ${JSON.stringify(pid)}, index: ${idx}, radio: false, context: { ID: ${JSON.stringify(pid)}, TYPE: 'playlist_page' } });
           return { ok: true, via: 'playlist' };
         }
-        // 3. Lecture d'un titre précis via gw-light song.getListData + dzPlayer
+        // 3. Lecture d'un titre précis : dzPlayer.play puis repli song.getListData + addNextTracks/nextSong
         if (${JSON.stringify(trackId)}) {
           if (typeof p.play === 'function') {
             p.play({ type: 'tracks', id: ${JSON.stringify(trackId)}, index: 0, radio: false });
-            return { ok: true, via: 'play-track' };
+            await new Promise((r) => setTimeout(r, 350));
+            const cur = typeof p.getCurrentSong === 'function' ? p.getCurrentSong() : null;
+            if (cur && String(cur.SNG_ID) === ${JSON.stringify(trackId)}) {
+              if (p.control && typeof p.control.play === 'function') p.control.play();
+              return { ok: true, via: 'play-track' };
+            }
+          }
+          const songs = await fetchSong(${JSON.stringify(trackId)});
+          if (songs.length) {
+            if (typeof p.addNextTracks === 'function' && p.control && typeof p.control.nextSong === 'function') {
+              p.addNextTracks(songs);
+              p.control.nextSong();
+              if (typeof p.control.play === 'function') p.control.play();
+              return { ok: true, via: 'add-next-skip' };
+            }
+            if (typeof p.addToQueue === 'function' && p.control && typeof p.control.playTrackAtIndex === 'function') {
+              const beforeLen = typeof p.getTrackList === 'function' ? (p.getTrackList() || []).length : 0;
+              p.addToQueue(songs);
+              p.control.playTrackAtIndex(beforeLen);
+              if (typeof p.control.play === 'function') p.control.play();
+              return { ok: true, via: 'queue-jump' };
+            }
           }
         }
         return { ok: false, reason: 'no-method' };
@@ -702,7 +753,8 @@ module.exports = function createDeezerService({ onStatus, onEngineState }) {
   }
 
   async function init() {
-    await refreshSessionAuth();
+    const ok = await refreshSessionAuth();
+    if (ok) ensureEngine(false).catch(() => {});
   }
 
   function stop() {
