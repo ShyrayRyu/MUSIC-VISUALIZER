@@ -4,6 +4,9 @@ const createDeezerService = require('./deezer-service');
 
 let win, media, deezer;
 
+// Autorise la lecture audio dans le moteur Deezer embarqué sans blocage autoplay Chromium
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
 // Linux : l'AppArmor d'Ubuntu 24.04+ bloque le sandbox Chromium d'Electron installé via npm.
 // L'appli ne charge que des fichiers locaux, on le désactive donc sur Linux.
 if (process.platform === 'linux') {
