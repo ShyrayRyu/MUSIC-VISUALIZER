@@ -60,11 +60,12 @@ ipcMain.handle('lyrics', async (_e, { title, artist, album, duration }) => {
 });
 
 
-// ---------- Visuels : clip officiel (Apple Music / iTunes) + photo artiste (Deezer) ----------
-// Pas de YouTube : l'API iTunes fournit les aperçus vidéo OFFICIELS des clips (H.264 1080p, ~30 s, sans pub,
-// sans restriction d'intégration). Mise en correspondance stricte artiste + titre pour éviter les faux clips.
+// ---------- Visuels HD : clip officiel (Apple Music) + cover 2000px + fond d'écran 1080p/HD ----------
+// Pas de YouTube : l'API iTunes fournit les aperçus vidéo OFFICIELS des clips (H.264 1080p) et les pochettes
+// master 2000x2000. Pour le fond d'écran : fanart 16:9 HD (TheAudioDB) puis photo artiste Deezer qualité 100.
 const norm = (s = '') => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
 const BAD_VIDEO = /interview|making of|behind the scenes|trailer|documentary|documentaire|freestyle|reaction|lyrics?\b|visuali[sz]er|teaser/;
+const upgradeDz = (u = '') => u ? u.replace(/\/\d+x\d+-\d+-\d+-\d+-\d+\.jpg$/i, '/1920x1920-000000-100-0-0.jpg') : '';
 const visualsCache = new Map();
 
 async function findAppleClip(title, artist, durMs) {
@@ -88,6 +89,26 @@ async function findAppleClip(title, artist, durMs) {
   return best && best.sc > 0 ? best.url : null;
 }
 
+async function findAppleCover(title, artist) {
+  const A = firstArtist(cleanArtist(artist)), T = clean(title), nt = norm(T), na = norm(A);
+  if (!nt || !na) return null;
+  const res = await j('https://itunes.apple.com/search?' + new URLSearchParams({ term: `${A} ${T}`, media: 'music', entity: 'song', limit: '8', country: 'fr' }));
+  const list = (res && res.results) || [];
+  const hit = list.find((r) => r.artworkUrl100 && norm(r.artistName).includes(na) && norm(clean(r.trackName)) === nt)
+    || list.find((r) => r.artworkUrl100 && norm(r.artistName).includes(na) && norm(clean(r.trackName)).includes(nt));
+  if (!hit || !hit.artworkUrl100) return null;
+  return hit.artworkUrl100.replace(/\/\d+x\d+bb\.(jpg|png)$/i, '/2000x2000bb.jpg');
+}
+
+async function findAudioDbFanart(artist) {
+  const A = firstArtist(cleanArtist(artist));
+  if (!A) return null;
+  const res = await j('https://www.theaudiodb.com/api/v1/json/123/search.php?s=' + encodeURIComponent(A));
+  const a = res && Array.isArray(res.artists) && res.artists[0];
+  if (!a || norm(a.strArtist || '') !== norm(A)) return null;
+  return a.strArtistFanart || a.strArtistFanart2 || a.strArtistFanart3 || a.strArtistWideThumb || null;
+}
+
 async function findDeezerArt(title, artist) {
   const A = firstArtist(cleanArtist(artist)), T = clean(title);
   const res = await j('https://api.deezer.com/search?limit=10&q=' + encodeURIComponent(`${A} ${T}`));
@@ -95,13 +116,28 @@ async function findDeezerArt(title, artist) {
   const list = ((res && res.data) || []).filter((x) => x.artist && norm(x.artist.name).includes(na));
   const hit = list.find((x) => norm(x.title) === nt) || list[0];
   if (!hit) return null;
-  return { artist: hit.artist.picture_xl || hit.artist.picture_big || '', cover: (hit.album && (hit.album.cover_xl || hit.album.cover_big)) || '' };
+  const rawArtist = hit.artist.picture_xl || hit.artist.picture_big || '';
+  const rawCover = (hit.album && (hit.album.cover_xl || hit.album.cover_big)) || '';
+  return { artist: upgradeDz(rawArtist), cover: upgradeDz(rawCover) };
 }
 
 ipcMain.handle('visuals', async (_e, { key, title, artist, duration }) => {
   if (visualsCache.has(key)) return visualsCache.get(key);
-  const [clip, art] = await Promise.all([findAppleClip(title, artist, duration).catch(() => null), findDeezerArt(title, artist).catch(() => null)]);
-  const out = { clip, artist: art && art.artist, cover: art && art.cover };
+  const [clip, appleCover, fanart, dzArt] = await Promise.all([
+    findAppleClip(title, artist, duration).catch(() => null),
+    findAppleCover(title, artist).catch(() => null),
+    findAudioDbFanart(artist).catch(() => null),
+    findDeezerArt(title, artist).catch(() => null)
+  ]);
+  const dzArtist = (dzArt && dzArt.artist) || '';
+  const dzCover = (dzArt && dzArt.cover) || '';
+  const out = {
+    clip,
+    artist: fanart || dzArtist || '',
+    artistFallback: dzArtist || '',
+    artistSample: dzArtist || '',
+    cover: appleCover || dzCover || ''
+  };
   visualsCache.set(key, out);
   if (visualsCache.size > 200) visualsCache.delete(visualsCache.keys().next().value);
   return out;
